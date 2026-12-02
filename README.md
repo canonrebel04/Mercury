@@ -43,18 +43,17 @@ Mercury **160.0.1.1** combines a 75-point Gecko/GPU overhaul, **Rust-first Canva
 Mercury 161.0 desktop binaries are on [GitHub Releases](https://github.com/canonrebel04/Mercury/releases/tag/v161.0). No Android APK was built for 161.0.
 
 ### Linux (`x86_64` AVX2 / `x86-64-v3`)
-- **Arch / CachyOS (AUR):**
+- **Arch Linux / CachyOS (AUR):** Install or upgrade [`mercury-browser-v3-bin`](https://aur.archlinux.org/packages/mercury-browser-v3-bin) with either helper:
   ```sh
   paru -S mercury-browser-v3-bin
   # or: yay -S mercury-browser-v3-bin
   ```
-- **Self-hosted pacman repo (`pacman -Syu`):**
-  ```ini
-  # /etc/pacman.conf
-  [mercury]
-  SigLevel = Optional TrustAll
-  Server = https://github.com/canonrebel04/Mercury/releases/download/pacman-repo
+- **Without an AUR helper:** Download and install the prebuilt Arch package:
+  ```sh
+  curl -fLO https://github.com/canonrebel04/Mercury/releases/download/v161.0/mercury-browser-v3-bin-161.0-1-x86_64.pkg.tar.zst
+  sudo pacman -U ./mercury-browser-v3-bin-161.0-1-x86_64.pkg.tar.zst
   ```
+- Launch with `mercury-browser`.
 - **Tarball:** Download `mercury-161.0.en-US.linux-x86_64.tar.xz` from [Releases](https://github.com/canonrebel04/Mercury/releases/tag/v161.0).
 - See [packaging/arch/README.md](packaging/arch/README.md) for signed-repo setup, release publishing, and migrating from the unmaintained `mercury-browser-avx2-bin` (Firefox 129) package.
 
