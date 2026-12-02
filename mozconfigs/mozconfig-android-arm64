@@ -13,7 +13,7 @@ ac_add_options --enable-android-subproject=fenix
 ac_add_options --enable-isolated-zygote-process
 ac_add_options --target=aarch64-linux-android
 ac_add_options --disable-artifact-builds
-ac_add_options --enable-bootstrap
+ac_add_options "${MERCURY_BOOTSTRAP_OPTION:---enable-bootstrap}"
 
 # Base release / stripping settings (no --enable-clang-plugin in release builds)
 ac_add_options --enable-release

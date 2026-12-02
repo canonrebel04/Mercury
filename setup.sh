@@ -91,9 +91,11 @@ cd "${MERCURY_SRC_DIR}" || exit 1
 
 # Mercury's changes to upstream Firefox files are kept as small patches, so
 # that newer upstream code (including security fixes) is never overwritten.
-for p in "${MERCURY_SRC_DIR}"/patches/firefox/*.patch; do
-	applyPatch "${p}" || exit 1
-done
+if [ "${MERCURY_RELEASE_PATCHES_APPLIED:-0}" != 1 ]; then
+	for p in "${MERCURY_SRC_DIR}"/patches/firefox/*.patch; do
+		applyPatch "${p}" || exit 1
+	done
+fi
 
 # Mercury-only files (branding, icons, policies, etc.) are copied as-is.
 cp -r -v ./app/. "${HG_SRC_DIR}/browser/app/" &&

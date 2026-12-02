@@ -14,7 +14,7 @@ ac_add_options --disable-artifact-builds
 
 # Build for Windows on Linux
 ac_add_options --target=x86_64-pc-windows-msvc
-ac_add_options --enable-bootstrap
+ac_add_options "${MERCURY_BOOTSTRAP_OPTION:---enable-bootstrap}"
 ac_add_options --disable-update-agent
 ac_add_options --with-redist
 

@@ -124,6 +124,7 @@ else
 				"${MERCURY_SRC_DIR}/scripts/pgo-generate.sh" \
 					${EXTENDED_CORPUS:+--extended-corpus "${EXTENDED_CORPUS}"} \
 					${JOBS:+--jobs "${JOBS}"}
+				export MERCURY_RELEASE_PATCHES_APPLIED=1
 				PGO_PROFILE="${DEFAULT_PGO}"
 			fi
 		fi
@@ -189,6 +190,7 @@ BUILT_ARTIFACTS=()
 build_linux() {
 	log "=== [1/Linux] Building Mercury Linux x86_64 (x86-64-v3) ==="
 	"${MERCURY_SRC_DIR}/setup.sh" --avx2
+	local -x MOZCONFIG="${HG_SRC_DIR}/mozconfig" MOZ_OBJDIR="${HG_SRC_DIR}/obj-x86_64-pc-linux-gnu"
 	local bolt_env=0
 	[ "${NO_BOLT}" -eq 0 ] && bolt_env=1
 
@@ -207,7 +209,7 @@ build_linux() {
 	if [ "${SKIP_PACKAGE}" -eq 0 ]; then
 		MERCURY_BOLT="${bolt_env}" "${MERCURY_SRC_DIR}/package.sh"
 		for f in "${HG_SRC_DIR}"/obj-x86_64-pc-linux-gnu/dist/mercury-*.tar.xz; do
-			[ -f "$f" ] && BUILT_ARTIFACTS+=("$f")
+			if [ -f "$f" ]; then BUILT_ARTIFACTS+=("$f"); fi
 		done
 	fi
 }
@@ -216,14 +218,15 @@ build_win() {
 	log "=== [2/Windows] Cross-compiling Mercury Windows x86_64 (x86-64-v3) ==="
 	ensure_rust_target "x86_64-pc-windows-msvc"
 	"${MERCURY_SRC_DIR}/setup.sh" --cross-avx2
+	local -x MOZCONFIG="${HG_SRC_DIR}/mozconfig" MOZ_OBJDIR="${HG_SRC_DIR}/obj-x86_64-pc-windows-msvc"
 	MERCURY_BOLT=0 "${MERCURY_SRC_DIR}/build.sh"
 
 	if [ "${SKIP_PACKAGE}" -eq 0 ]; then
 		MERCURY_BOLT=0 "${MERCURY_SRC_DIR}/package.sh"
 		for f in \
-			"${HG_SRC_DIR}"/obj-x86_64-pc-windows-msvc/dist/install/sea/mercury-*.installer.exe \
+			"${HG_SRC_DIR}"/obj-x86_64-pc-windows-msvc/dist/mercury-*.installer.exe \
 			"${HG_SRC_DIR}"/obj-x86_64-pc-windows-msvc/dist/mercury-*.win64.zip; do
-			[ -f "$f" ] && BUILT_ARTIFACTS+=("$f")
+			if [ -f "$f" ]; then BUILT_ARTIFACTS+=("$f"); fi
 		done
 	fi
 }
@@ -232,6 +235,7 @@ build_android() {
 	log "=== [3/Android] Cross-compiling Mercury Android arm64-v8a ==="
 	ensure_rust_target "aarch64-linux-android"
 	"${MERCURY_SRC_DIR}/setup.sh" --android
+	local -x MOZCONFIG="${HG_SRC_DIR}/mozconfig" MOZ_OBJDIR="${HG_SRC_DIR}/obj-aarch64-linux-android"
 	local android_bolt_env=0
 	[ "${ANDROID_BOLT_ADB}" -eq 1 ] && [ "${FAST_BUILD}" -eq 0 ] && android_bolt_env=1
 
@@ -246,7 +250,7 @@ build_android() {
 		for f in \
 			"${HG_SRC_DIR}"/obj-aarch64-linux-android/gradle/build/mobile/android/fenix/app/outputs/apk/*/*.apk \
 			"${HG_SRC_DIR}"/obj-aarch64-linux-android/dist/*.apk; do
-			[ -f "$f" ] && BUILT_ARTIFACTS+=("$f")
+			if [ -f "$f" ]; then BUILT_ARTIFACTS+=("$f"); fi
 		done
 	fi
 }
@@ -257,6 +261,8 @@ for t in "${TARGETS[@]}"; do
 		win) build_win ;;
 		android) build_android ;;
 	esac
+	# Later stages only switch mozconfig and target assets; some patches overlap.
+	export MERCURY_RELEASE_PATCHES_APPLIED=1
 done
 
 log "=== Mercury Release Summary ==="

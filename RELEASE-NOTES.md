@@ -1,6 +1,14 @@
-# Mercury 160.0.1.1
+# Mercury 161.0
 
-Built from Firefox `FIREFOX_160_0_1_RELEASE` (`160.0.1`) for **Linux `x86-64-v3` (AVX2)**, **Windows `x86-64-v3` (AVX2)**, and **Android `arm64-v8a`**.
+- Rebased onto [Firefox 161.0](https://www.firefox.com/en-US/firefox/161.0/releasenotes/) (`FIREFOX_161_0_RELEASE`).
+- Desktop release: Linux and Windows `x86-64-v3` (AVX2), built with PGO and ThinLTO. Linux BOLT was skipped.
+- Fixed locked preference syntax and Canvas2D compilation against the new Gecko base.
+- Windows: close Mercury and run the NSIS installer over the existing installation. Do not uninstall first. The portable ZIP is also available.
+- No Android APK for 161.0. The Android build was stopped.
+
+## Previous development notes: Mercury 160.0.1.1
+
+Based on Firefox `FIREFOX_160_0_1_RELEASE` (`160.0.1`), targeting **Linux `x86-64-v3` (AVX2)**, **Windows `x86-64-v3` (AVX2)**, and **Android `arm64-v8a`**.
 
 ## Highlights
 

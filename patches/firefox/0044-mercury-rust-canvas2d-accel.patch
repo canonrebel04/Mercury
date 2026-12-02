@@ -272,10 +272,10 @@ index 2559950..bf641f4 100644
 -    ResetPathVertexBuffer();
 +    coords[i * 2] = pt.x;
 +    coords[i * 2 + 1] = pt.y;
-+    minX = std::min(minX, pt.x);
-+    minY = std::min(minY, pt.y);
-+    maxX = std::max(maxX, pt.x);
-+    maxY = std::max(maxY, pt.y);
++    minX = std::min<float>(minX, pt.x);
++    minY = std::min<float>(minY, pt.y);
++    maxX = std::max<float>(maxX, pt.x);
++    maxY = std::max<float>(maxY, pt.y);
 +  }
 +  float miterPad = aStrokeOptions.mLineJoin == JoinStyle::MITER ||
 +                           aStrokeOptions.mLineJoin == JoinStyle::MITER_OR_BEVEL

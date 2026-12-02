@@ -139,7 +139,7 @@ if [ "${ANDROID_ADB}" -eq 1 ]; then
 		exit 0
 	fi
 	[ -f "${ANDROID_LIB}" ] || die "Android libxul.so not found at ${ANDROID_LIB}."
-	if [ -n "${READELF_BIN}" ] && ! "${READELF_BIN}" -S "${ANDROID_LIB}" 2>/dev/null | grep -q '\.rela\.text'; then
+	if [ -n "${READELF_BIN}" ] && ! "${READELF_BIN}" -S "${ANDROID_LIB}" 2>/dev/null | grep '\.rela\.text' >/dev/null; then
 		warn "Android libxul.so lacks .rela.text (build with MERCURY_BOLT=1); skipping Android BOLT pass."
 		exit 0
 	fi
@@ -186,7 +186,7 @@ log "Opt flags:  ${BOLT_OPT_FLAGS[*]}"
 
 if [ "${DRY_RUN}" -eq 1 ]; then
 	if [ -n "${DIST_BIN}" ] && [ -f "${DIST_BIN}/${TARGETS[0]}" ] && [ -n "${READELF_BIN}" ]; then
-		if "${READELF_BIN}" -S "${DIST_BIN}/${TARGETS[0]}" 2>/dev/null | grep -q '\.rela\.text'; then
+		if "${READELF_BIN}" -S "${DIST_BIN}/${TARGETS[0]}" 2>/dev/null | grep '\.rela\.text' >/dev/null; then
 			log "Relocation check: ${DIST_BIN}/${TARGETS[0]} has .rela.text (BOLT-ready)."
 		else
 			warn "Relocation check: ${DIST_BIN}/${TARGETS[0]} lacks .rela.text (rebuild with MERCURY_BOLT=1)."
@@ -213,7 +213,7 @@ for t in "${TARGETS[@]}"; do
 	bin_path="${DIST_BIN}/${t}"
 	[ -f "${bin_path}" ] || die "Target binary not found: ${bin_path}"
 	if [ -n "${READELF_BIN}" ]; then
-		if ! "${READELF_BIN}" -S "${bin_path}" 2>/dev/null | grep -q '\.rela\.text'; then
+		if ! "${READELF_BIN}" -S "${bin_path}" 2>/dev/null | grep '\.rela\.text' >/dev/null; then
 			msg="Binary ${bin_path} lacks .rela.text relocations. Build with MERCURY_BOLT=1 (adds -Wl,--emit-relocs)."
 			if [ "${ALLOW_FALLBACK}" -eq 1 ]; then
 				warn "${msg} Skipping BOLT."
