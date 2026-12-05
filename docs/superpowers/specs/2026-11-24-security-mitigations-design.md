@@ -52,7 +52,7 @@ All defaults are verified directly against Firefox 160.0.1 `modules/libpref/init
 - Win32k lockdown: `security.sandbox.content.win32k-disable = true`, `security.sandbox.gmp.win32k-disable = true`, `security.sandbox.socket.win32k-disable = true`.
 - Hardware CET User Shadow Stack: `security.sandbox.content.shadow-stack.enabled = true` (upgraded from upstream `false`), plus `gpu`, `rdd`, `socket`, and `gmp` shadow-stack enabled (`true`).
 - Arbitrary Code Guard (ACG): `security.sandbox.rdd.acg.enabled = true`, `security.sandbox.gmp.acg.enabled = true`, `security.sandbox.utility-wmf.acg.enabled = true`.
-- Code Integrity Guard & handle hardening: `security.sandbox.cig.prespawn.enabled = true` (upgraded from Nightly-only), `security.sandbox.content.close-ksecdd-handle = true`.
+- Code Integrity Guard & handle hardening: `security.sandbox.cig.prespawn.enabled = true` (upgraded from Nightly-only).
 
 ### 3.3 Linux Process Sandbox (`0003` `#ifdef XP_LINUX`)
 - `security.sandbox.content.level = 6` (full seccomp-bpf + file broker + network/display isolation + default-deny `ioctl`).

@@ -1,0 +1,15 @@
+diff --git a/build/midl.py b/build/midl.py
+index 077938afbf..ba323ba9cd 100644
+--- a/build/midl.py
++++ b/build/midl.py
+@@ -102,7 +102,9 @@ def preprocess(base, input, flags):
+                     queue.append(acf)
+             except RuntimeError:
+                 pass
+-        command = preprocessor + [input]
++        # clang-cl does not recognize the .idl/.acf extensions and fails with
++        # "no input files" under -E (clang 22); force C input, as for .h files.
++        command = preprocessor + ["-Tc", input]
+         preprocessed = os.path.join(base, os.path.basename(input))
+         subprocess.run(command, stdout=open(preprocessed, "wb"), check=True)
+         # Read the resulting file, and search for imports, that we'll want to

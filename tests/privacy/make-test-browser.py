@@ -67,8 +67,9 @@ for f in os.listdir(os.path.join(repo, "browser/components/mercury")):
 # Browser omni.ja: Settings UI, strings, default prefs.
 prefdir = os.path.join(app, "chrome/browser/content/browser/preferences")
 apply_patch(find_patch("0029-"), os.path.join(prefdir, "config/privacy.mjs"))
-apply_patch(find_patch("0030-"), os.path.join(prefdir, "privacy.js"))
-apply_patch(find_patch("0031-"), os.path.join(prefdir, "preferences.xhtml"))  # privacy.inc.xhtml is #included here
+# 0030/0031 (legacy privacy.js / privacy.inc.xhtml) were dropped in the Firefox 162
+# rebase: Firefox 162 removed the legacy Privacy pane and the Hardened mode group
+# is now wired only through config/privacy.mjs (0029) and preferences.js (0033).
 apply_patch(find_patch("0032-"), os.path.join(app, "localization/en-US/browser/preferences/preferences.ftl"))
 apply_patch(find_patch("0033-"), os.path.join(prefdir, "preferences.js"))
 
@@ -86,4 +87,4 @@ pack(app, os.path.join(out, "browser", "omni.ja"))
 os.makedirs(os.path.join(out, "distribution"), exist_ok=True)
 shutil.copy(os.path.join(repo, "policies/policies.json"), os.path.join(out, "distribution/policies.json"))
 shutil.rmtree(work)
-print(f"test browser in {out}: {len(added)} Mercury prefs, patches 0024 0029-0033, Mercury modules, policies.json")
+print(f"test browser in {out}: {len(added)} Mercury prefs, patches 0024 0029 0032 0033, Mercury modules, policies.json")
