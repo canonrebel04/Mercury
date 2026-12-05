@@ -1,10 +1,10 @@
 diff --git a/browser/locales/en-US/browser/preferences/preferences.ftl b/browser/locales/en-US/browser/preferences/preferences.ftl
-index e36e667..9b67b26 100644
+index 7556518dda4d..c38ca8d3821e 100644
 --- a/browser/locales/en-US/browser/preferences/preferences.ftl
 +++ b/browser/locales/en-US/browser/preferences/preferences.ftl
-@@ -12,6 +12,16 @@ global-privacy-control-description =
- non-technical-privacy-group =
-     .label = Website Privacy Preferences
+@@ -6,6 +6,16 @@ global-privacy-control-description =
+     .label = Tell websites not to sell or share my data
+     .accesskey = s
  
 +## Mercury: Hardened mode
 +
@@ -19,7 +19,7 @@ index e36e667..9b67b26 100644
  do-not-track-removal3 =
      .message = We no longer support the “Do Not Track” feature.
  
-@@ -2864,3 +2874,251 @@ referrals-section-header2 =
+@@ -2507,3 +2517,251 @@ referrals-section-header2 =
  # use the browser. "Share" here means recommending or referring the browser
  referrals-link2 =
    .label = Share { -brand-product-name }

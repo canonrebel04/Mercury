@@ -1,5 +1,5 @@
 diff --git a/build/pgo/index.html b/build/pgo/index.html
-index c6255eabf75d..cc6e37c2ff72 100644
+index 0d9ad51cdddc..90616b1c10d2 100644
 --- a/build/pgo/index.html
 +++ b/build/pgo/index.html
 @@ -8,8 +8,10 @@
@@ -15,7 +15,7 @@ index c6255eabf75d..cc6e37c2ff72 100644
  
    // How long to keep an item open after it signals that it is done, so that
    // trailing work such as painting still gets profiled.
-@@ -213,7 +215,7 @@
+@@ -229,7 +231,7 @@
        "benchmark"
      ),
      new Item(
@@ -24,7 +24,7 @@ index c6255eabf75d..cc6e37c2ff72 100644
        extendedTimeout,
        "benchmark"
      ),
-@@ -228,7 +230,7 @@
+@@ -245,7 +247,7 @@
    if (hasExtendedCorpus) {
      items.push(
        new Item(
@@ -34,12 +34,12 @@ index c6255eabf75d..cc6e37c2ff72 100644
          "benchmark"
        )
 diff --git a/build/pgo/profileserver.py b/build/pgo/profileserver.py
-index 93ec87e0f97c..3b72bb241bb3 100755
+index 6621ba8bf043..65261c6f9bb3 100755
 --- a/build/pgo/profileserver.py
 +++ b/build/pgo/profileserver.py
-@@ -18,7 +18,24 @@ from mozprofile import FirefoxProfile, Preferences
- from mozprofile.permissions import ServerLocations
+@@ -24,7 +24,24 @@ from mozprofile.permissions import ServerLocations
  from mozrunner import CLI, FirefoxRunner
+ from pgo_metrics import record_marker, report_perfherder, stage, suite
  
 -PORT = 8888
 +# Mercury: allow overriding the PGO HTTP ports when 8888/8000/8001 are already
@@ -63,7 +63,7 @@ index 93ec87e0f97c..3b72bb241bb3 100755
  
  PATH_MAPPINGS = {
      "/webkit/PerformanceTests": "third_party/webkit/PerformanceTests",
-@@ -173,7 +190,7 @@ if __name__ == "__main__":
+@@ -301,7 +318,7 @@ if __name__ == "__main__":
      # is in a root path, and will fail if it's not.
      sp3_dir = os.path.join(webkit_dir, "Speedometer3")
      sp3_httpd = MozHttpd(
@@ -72,7 +72,7 @@ index 93ec87e0f97c..3b72bb241bb3 100755
          docroot=sp3_dir,
          path_mappings=path_mappings,
          urlhandlers=[
-@@ -185,7 +202,7 @@ if __name__ == "__main__":
+@@ -313,7 +330,7 @@ if __name__ == "__main__":
          ],
      )
      sp3_httpd.start(block=False)
@@ -81,7 +81,7 @@ index 93ec87e0f97c..3b72bb241bb3 100755
  
      if has_extended_corpus:
          js3_dir = os.path.join(extended_corpus_dir, "JetStream")
-@@ -197,7 +214,7 @@ if __name__ == "__main__":
+@@ -325,7 +342,7 @@ if __name__ == "__main__":
          # JetStream3 must run in its own server. The benchmark assumes that it
          # is in a root path, and will fail if it's not.
          js3_httpd = MozHttpd(
@@ -90,7 +90,7 @@ index 93ec87e0f97c..3b72bb241bb3 100755
              docroot=js3_dir,
              urlhandlers=[
                  benchmark_done_handler(
-@@ -208,7 +225,7 @@ if __name__ == "__main__":
+@@ -336,7 +353,7 @@ if __name__ == "__main__":
              ],
          )
          js3_httpd.start(block=False)
@@ -99,7 +99,7 @@ index 93ec87e0f97c..3b72bb241bb3 100755
  
      locations = ServerLocations()
      locations.add_host(host="127.0.0.1", port=PORT, options="primary,privileged")
-@@ -304,8 +321,8 @@ if __name__ == "__main__":
+@@ -433,8 +450,8 @@ if __name__ == "__main__":
                  env["UPLOAD_PATH"], "profile-run-2.log"
              )
          cmdargs = [
