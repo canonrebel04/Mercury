@@ -1,0 +1,55 @@
+# Shared fast/PGO/LTO/BOLT controls for the non-AVX2 ("legacy") Mercury targets.
+# Included last from a target that has already exported CFLAGS, CPPFLAGS,
+# CXXFLAGS, LDFLAGS and RUSTFLAGS, with: . "$topsrcdir/mozconfig.d/tuning"
+# The including target opts in to per-platform behaviour by setting any of
+# these to 1 first (they are unset again at the end of this file):
+#   _mercury_default_pgo  default to the two-phase MOZ_PGO build (unless MERCURY_NO_PGO=1)
+#   _mercury_bolt         honor MERCURY_BOLT=1 (keep relocations for llvm-bolt)
+#   _mercury_jarlog       honor MERCURY_PGO_JARLOG
+#   _mercury_gecko        MERCURY_FAST_BUILD=1 also passes --disable-geckodriver
+
+# Set Rust -Copt-level=3 (C/C++ use -O3 via --enable-optimize and CFLAGS)
+export RUSTC_OPT_LEVEL="3"
+ac_add_options RUSTC_OPT_LEVEL="3"
+
+# Mercury env-driven Fast Dev / Cross-PGO / Full-LTO controls
+if [ "${MERCURY_FAST_BUILD:-0}" = "1" ]; then
+    if [ "${_mercury_gecko:-0}" = "1" ]; then
+        ac_add_options --disable-geckodriver
+    fi
+    export RUSTC_OPT_LEVEL="2"
+    ac_add_options RUSTC_OPT_LEVEL="2"
+    export RUSTFLAGS="${RUSTFLAGS} -C codegen-units=16"
+else
+    if [ "${MERCURY_PGO_GENERATE:-0}" = "1" ] || [ -n "${GEN_PGO:-}" ]; then
+        ac_add_options --enable-profile-generate=cross
+    elif [ -n "${MERCURY_PGO_PROFILE:-}" ]; then
+        if [ ! -f "${MERCURY_PGO_PROFILE}" ]; then
+            echo "ERROR: MERCURY_PGO_PROFILE file not found: ${MERCURY_PGO_PROFILE}" >&2
+            exit 1
+        fi
+        ac_add_options --enable-profile-use=cross
+        ac_add_options --with-pgo-profile-path="${MERCURY_PGO_PROFILE}"
+        if [ "${_mercury_jarlog:-0}" = "1" ] && [ -n "${MERCURY_PGO_JARLOG:-}" ] && [ -f "${MERCURY_PGO_JARLOG}" ]; then
+            ac_add_options --with-pgo-jarlog="${MERCURY_PGO_JARLOG}"
+        fi
+    elif [ -n "${USE_PGO:-}" ]; then
+        ac_add_options --enable-profile-use=cross
+    elif [ "${_mercury_default_pgo:-0}" = "1" ] && [ "${MERCURY_NO_PGO:-0}" != "1" ]; then
+        export MOZ_PGO=1
+        ac_add_options MOZ_PGO=1
+    fi
+    if [ "${MERCURY_PGO_GENERATE:-0}" != "1" ] && [ -z "${GEN_PGO:-}" ]; then
+        _mercury_lto="${MERCURY_LTO_MODE:-full}"
+        if [ "$_mercury_lto" != "off" ] && [ "$_mercury_lto" != "none" ]; then
+            ac_add_options --enable-lto="${_mercury_lto}"
+        fi
+        unset _mercury_lto
+    fi
+    if [ "${_mercury_bolt:-0}" = "1" ] && [ "${MERCURY_BOLT:-0}" = "1" ] && [ "${MERCURY_PGO_GENERATE:-0}" != "1" ] && [ -z "${GEN_PGO:-}" ]; then
+        export LDFLAGS="${LDFLAGS} -Wl,--emit-relocs"
+    fi
+fi
+
+export VERBOSE=1
+unset _mercury_default_pgo _mercury_bolt _mercury_jarlog _mercury_gecko
