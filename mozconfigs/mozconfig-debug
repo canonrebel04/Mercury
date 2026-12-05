@@ -6,6 +6,9 @@
 . "$topsrcdir/mozconfig.d/common"
 . "$topsrcdir/mozconfig.d/desktop"
 
+# Debug builds still package the JS shell; release builds do not.
+export MOZ_PACKAGE_JSSHELL=1
+
 # Build for Linux
 ac_add_options --target=x86_64-pc-linux-gnu
 ac_add_options --enable-bootstrap
