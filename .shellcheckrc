@@ -1,0 +1,3 @@
+# Follow `. scripts/lib.sh` style includes so shellcheck sees the shared helpers.
+external-sources=true
+source-path=SCRIPTDIR
