@@ -18,7 +18,6 @@ ac_add_options --enable-optimize="-O3 -march=armv8.3-a+simd -mcpu=apple-m1"
 
 ac_add_options --enable-eme=widevine
 
-ac_add_options --enable-geckodriver
 ac_add_options --disable-default-browser-agent
 
 ac_add_options --with-l10n-base=$PWD/browser/locales/en-US
