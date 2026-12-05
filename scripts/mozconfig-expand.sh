@@ -14,10 +14,16 @@ set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 mc="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 mcdir="${2:-${here}/../mozconfigs}"
-top="${MERCURY_EXPAND_TOP:-/tmp/mercury-mozconfig-top}"
-
-rm -rf "${top}"
-mkdir -p "${top}"
+# A private staging dir per run; MERCURY_EXPAND_TOP pins the path (and so $PWD
+# in the output) when two expansions must be compared byte for byte.
+if [ -n "${MERCURY_EXPAND_TOP:-}" ]; then
+	top="${MERCURY_EXPAND_TOP}"
+	rm -rf "${top}"
+	mkdir -p "${top}"
+else
+	top="$(mktemp -d "${TMPDIR:-/tmp}/mercury-mozconfig-top.XXXXXX")"
+	trap 'rm -rf "${top}"' EXIT
+fi
 if [ -d "${mcdir}/mozconfig.d" ]; then
 	cp -r "${mcdir}/mozconfig.d" "${top}/mozconfig.d"
 fi
