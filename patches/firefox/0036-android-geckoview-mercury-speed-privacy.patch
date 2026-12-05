@@ -126,7 +126,7 @@ diff --git a/mobile/android/app/geckoview-prefs.js b/mobile/android/app/geckovie
 index 3cf841dd1bdb..c42668f7a99b 100644
 --- a/mobile/android/app/geckoview-prefs.js
 +++ b/mobile/android/app/geckoview-prefs.js
-@@ -383,7 +383,207 @@ pref("xpinstall.signatures.required", true);
+@@ -383,7 +383,205 @@ pref("xpinstall.signatures.required", true);
  pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
  pref("xpinstall.whitelist.fileRequest", false);
  
@@ -225,7 +225,6 @@ index 3cf841dd1bdb..c42668f7a99b 100644
 +pref("privacy.trackingprotection.fingerprinting.enabled", true);
 +pref("privacy.annotate_channels.strict_list.enabled", true);
 +pref("privacy.trackingprotection.allow_list.convenience.enabled", false);
-+pref("privacy.donottrackheader.enabled", true);
 +pref("privacy.globalprivacycontrol.enabled", true);
 +pref("privacy.fingerprintingProtection", true);
 +pref("privacy.fingerprintingProtection.pbmode", true);
@@ -240,10 +239,9 @@ index 3cf841dd1bdb..c42668f7a99b 100644
 +pref("network.dns.echconfig.enabled", true);
 +pref("network.dns.http3_echconfig.enabled", true);
 +
-+// Post-Quantum TLS ML-KEM-1024 & WebRTC DTLS ML-KEM-768
++// Post-Quantum WebRTC DTLS ML-KEM-768 & upstream TLS hybrid key exchange (ML-KEM-1024 left at the upstream default)
 +pref("media.webrtc.send_mlkem_keyshare", true);
 +pref("security.tls.enable_kyber", true);
-+pref("security.tls.enable_mlkem1024", true);
 +pref("network.http.http3.enable_kyber", true);
 +
 +// Active Bounce Tracking Purge, LNA Defense, Schemeful SameSite, No 0-RTT
