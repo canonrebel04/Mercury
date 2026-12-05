@@ -25,6 +25,18 @@ tty_reset() { tput sgr0 2>/dev/null || true; }
 yell() { printf '%s: %b\n' "$0" "$*" >&2; }
 die() { yell "$*"; exit 111; }
 
+# parse_help_only HELP_FN "$@": for scripts whose only option is --help/-h.
+# Runs HELP_FN and exits 0 for it; any other argument is an error (exit 2).
+parse_help_only() {
+	local help_fn="$1"
+	shift
+	case "${1:-}" in
+		--help|-h) "${help_fn}"; exit 0;;
+		"") ;;
+		*) say "${RED}Unknown option: $1 (use --help)${c0}" >&2; exit 2;;
+	esac
+}
+
 # Mozilla source dir (a git checkout of mozilla-firefox/firefox; the variable
 # keeps its old Mercurial-era name).
 resolve_hg_src_dir() {
