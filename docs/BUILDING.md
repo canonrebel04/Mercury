@@ -5,7 +5,7 @@ _**The scripts assume the Mercury source is at `$HOME/Mercury/` and Mozilla sour
 - `bootstrap.sh` downloads the Mozilla source tree for the first time.
 - `version.sh` syncs the Mozilla tree to the Firefox release tag Mercury is based on (currently `FIREFOX_162_0b5_RELEASE`).
 - `tot.sh` syncs the Mozilla tree to trunk (`main`, Nightly) and `revert.sh` reverts all local changes in it.
-- `setup.sh` applies Mercury's patches from `patches/firefox/` (failing loudly if one doesn't apply), copies Mercury-only files over the Mozilla tree, and installs the selected mozconfig (`./setup.sh --help`).
+- `setup.sh` applies Mercury's patches from `patches/firefox/` (failing loudly if one doesn't apply), copies Mercury-only files over the Mozilla tree, and installs the selected mozconfig (`./setup.sh --help`) together with the shared `mozconfigs/mozconfig.d/` includes it sources through `$topsrcdir`. Use `scripts/mozconfig-expand.sh <mozconfig>` to print a mozconfig's effective options.
 - Full design specification: [2026-11-23-build-toolchain-speed-design.md](superpowers/specs/2026-11-23-build-toolchain-speed-design.md).
 
 ---
