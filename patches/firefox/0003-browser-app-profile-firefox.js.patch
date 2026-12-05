@@ -1,5 +1,5 @@
 diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
-index cf1a2392c553..2d179843e474 100644
+index cf1a2392c553..ca04c4788fd0 100644
 --- a/browser/app/profile/firefox.js
 +++ b/browser/app/profile/firefox.js
 @@ -153,9 +153,202 @@ pref("app.update.notifyDuringDownload", false);
@@ -618,7 +618,7 @@ index cf1a2392c553..2d179843e474 100644
  #endif
  
  // Handing URLs to external apps via the "Share URL" menu item could allow a proxy bypass
-@@ -3994,3 +4184,354 @@ pref("distribution.mozillaonline.ignore", true);
+@@ -3994,3 +4184,353 @@ pref("distribution.mozillaonline.ignore", true);
  #ifdef XP_MACOSX
    pref("browser.macAppMenu.setAsDefaultShown", false);
  #endif
@@ -956,7 +956,6 @@ index cf1a2392c553..2d179843e474 100644
 +  pref("security.sandbox.gmp.acg.enabled", true);
 +  pref("security.sandbox.utility-wmf.acg.enabled", true);
 +  pref("security.sandbox.cig.prespawn.enabled", true);
-+  pref("security.sandbox.content.close-ksecdd-handle", true);
 +#endif
 +#ifdef XP_LINUX
 +  pref("security.sandbox.content.level", 6);

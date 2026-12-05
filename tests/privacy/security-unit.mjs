@@ -207,7 +207,6 @@ await test("Sub-Project 3 security/sandbox/Fission/TLS prefs in 0003 and 0036 ex
     "security.sandbox.gmp.acg.enabled",
     "security.sandbox.utility-wmf.acg.enabled",
     "security.sandbox.cig.prespawn.enabled",
-    "security.sandbox.content.close-ksecdd-handle",
     "security.sandbox.content.level",
     "security.sandbox.socket.process.level",
     "security.sandbox.gpu.level",
