@@ -104,6 +104,11 @@ BOLT_OPT_FLAGS=(
 if [ "${HUGIFY}" -eq 1 ]; then
 	BOLT_OPT_FLAGS+=(--hugify)
 fi
+# Extra llvm-bolt flags for the optimization pass (space-separated).
+if [ -n "${MERCURY_BOLT_OPT_ARGS:-}" ]; then
+	read -r -a _extra_opt <<< "${MERCURY_BOLT_OPT_ARGS}"
+	BOLT_OPT_FLAGS+=("${_extra_opt[@]}")
+fi
 
 # Locate BOLT instrumentation runtime library
 BOLT_RT_LIB=""
@@ -242,11 +247,29 @@ cleanup() {
 }
 
 on_error() {
+	local rc=$?
+	trap - ERR INT TERM
 	warn "Failure detected during BOLT pipeline; initiating safe rollback..."
 	rollback_all
 	cleanup
+	# Honor --allow-fallback for failures caught by the ERR trap too (for example
+	# an llvm-bolt crash), so callers such as build-release.sh keep going with
+	# the pre-BOLT binary instead of aborting before packaging.
+	if [ "${ALLOW_FALLBACK}" -eq 1 ]; then
+		warn "Rolled back cleanly; continuing with the pre-BOLT binary because --allow-fallback is set."
+		exit 0
+	fi
+	exit "${rc}"
 }
-trap on_error ERR INT TERM
+on_signal() {
+	trap - ERR INT TERM
+	warn "Interrupted; rolling back..."
+	rollback_all
+	cleanup
+	exit 130
+}
+trap on_error ERR
+trap on_signal INT TERM
 
 run_training_workload() {
 	local prof_dir="$1"
@@ -348,6 +371,12 @@ for t in "${TARGETS[@]}"; do
 		)
 		if [ -n "${BOLT_RT_LIB}" ]; then
 			instr_args+=("--runtime-instrumentation-lib=${BOLT_RT_LIB}")
+		fi
+		# Extra llvm-bolt flags for the instrumentation pass (space-separated),
+		# e.g. MERCURY_BOLT_INSTRUMENT_ARGS="--eliminate-unreachable=0".
+		if [ -n "${MERCURY_BOLT_INSTRUMENT_ARGS:-}" ]; then
+			read -r -a _extra_instr <<< "${MERCURY_BOLT_INSTRUMENT_ARGS}"
+			instr_args+=("${_extra_instr[@]}")
 		fi
 		log "Instrumenting ${t} with llvm-bolt..."
 		"${LLVM_BOLT_BIN}" "${pre_bolt}" "${instr_args[@]}" -o "${bin_path}.instr"
