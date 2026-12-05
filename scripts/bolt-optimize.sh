@@ -92,15 +92,28 @@ if [ -z "${INPUT_FDATA}" ] && [ "${MODE}" = "perf" ]; then
 fi
 
 # Verified optimization flags (LLVM 23.1.5 compatible)
+# llvm-bolt 22 names symbol-less/asm functions __BOLT_FDE_FUNCat<addr>. Trying to
+# rewrite them fails instrumentation emission ("unable to get new address").
+# Skip those plus known SIMD/asm prefixes (dav1d, libjpeg-turbo, libffi, aom, libvpx, ffmpeg).
+# Override with MERCURY_BOLT_SKIP_FUNCS=... or set it empty to skip nothing extra.
+BOLT_SKIP_FUNCS="${MERCURY_BOLT_SKIP_FUNCS:-jsimd_.*,dav1d_.*,ffi_.*,aom_.*,vpx_.*,ff_.*,__BOLT_FDE_FUNC.*}"
+
 BOLT_OPT_FLAGS=(
 	--reorder-blocks=ext-tsp
 	--reorder-functions=cdsort
 	--split-functions
 	--split-all-cold
 	--icf=1
-	--use-gnu-stack
 	--dyno-stats
 )
+# Do NOT pass --use-gnu-stack. In llvm-bolt 22 that flag means "reuse the
+# PT_GNU_STACK program header for a new segment", which *removes* GNU_STACK.
+# The dynamic loader then rejects libxul.so with:
+#   cannot enable executable stack as shared object requires: Invalid argument
+# and Firefox fails with "Couldn't load XPCOM."
+if [ -n "${BOLT_SKIP_FUNCS}" ]; then
+	BOLT_OPT_FLAGS+=(--skip-funcs="${BOLT_SKIP_FUNCS}")
+fi
 if [ "${HUGIFY}" -eq 1 ]; then
 	BOLT_OPT_FLAGS+=(--hugify)
 fi
@@ -115,7 +128,8 @@ BOLT_RT_LIB=""
 for cand in \
 	/usr/lib/libbolt_rt_instr.a \
 	/usr/lib64/libbolt_rt_instr.a \
-	/usr/local/lib/libbolt_rt_instr.a; do
+	/usr/local/lib/libbolt_rt_instr.a \
+	"${HOME}/.mozbuild/clang/lib/libbolt_rt_instr.a"; do
 	if [ -f "${cand}" ]; then
 		BOLT_RT_LIB="${cand}"
 		break
@@ -371,6 +385,9 @@ for t in "${TARGETS[@]}"; do
 		)
 		if [ -n "${BOLT_RT_LIB}" ]; then
 			instr_args+=("--runtime-instrumentation-lib=${BOLT_RT_LIB}")
+		fi
+		if [ -n "${BOLT_SKIP_FUNCS}" ]; then
+			instr_args+=(--skip-funcs="${BOLT_SKIP_FUNCS}")
 		fi
 		# Extra llvm-bolt flags for the instrumentation pass (space-separated),
 		# e.g. MERCURY_BOLT_INSTRUMENT_ARGS="--eliminate-unreachable=0".
