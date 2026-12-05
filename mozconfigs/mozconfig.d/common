@@ -10,7 +10,8 @@ ac_add_options --enable-hardening
 
 # Features
 ac_add_options --enable-rust-simd
-ac_add_options --enable-raw
+# RAW media support is on by default whenever WebRTC is on (toolkit/moz.configure
+# raw_media_default), so --enable-raw is not passed. Keep --enable-webrtc.
 ac_add_options --enable-webrtc
 ac_add_options --enable-jxl
 
