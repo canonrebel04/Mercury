@@ -2,63 +2,35 @@
 
 # Copyright (c) 2024 Alex313031.
 
-YEL='\033[1;33m' # Yellow
-CYA='\033[1;96m' # Cyan
-RED='\033[1;31m' # Red
-GRE='\033[1;32m' # Green
-c0='\033[0m' # Reset Text
-bold='\033[1m' # Bold Text
-underline='\033[4m' # Underline Text
+set -euo pipefail
 
-# Error handling
-yell() { echo "$0: $*" >&2; }
-die() { yell "$*"; exit 111; }
-try() { "$@" || die "${RED}Failed $*"; }
+MERCURY_SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib.sh
+. "${MERCURY_SRC_DIR}/scripts/lib.sh"
 
-printf "\n" &&
-printf "${bold}${GRE}Script to clone and initialize the Mozilla source tree.${c0}\n" &&
-printf "${bold}${YEL}Use the --win flag for Windows.${c0}\n" &&
-printf "${bold}${YEL}Use the --linux flag for Linux.${c0}\n" &&
-printf "${bold}${YEL}Use the --mac flag for MacOS.${c0}\n" &&
+BOOTSTRAP_URL=https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py
 
-makeWinDir () {
-	mkdir -p /c/mozilla-source/ &&
-	cd /c/mozilla-source/ &&
-	printf "\n" &&
-	printf "${YEL}Bootstrapping Mozilla Repo...\n" &&
-	printf "\n" &&
-	tput sgr0 2>/dev/null || true &&
-	curl -fsSLO https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py &&
+say ""
+say "${bold}${GRE}Script to clone and initialize the Mozilla source tree.${c0}"
+say "${bold}${YEL}Use the --win flag for Windows.${c0}"
+say "${bold}${YEL}Use the --linux flag for Linux.${c0}"
+say "${bold}${YEL}Use the --mac flag for MacOS.${c0}"
+
+# Download Mozilla's bootstrap.py into $1 and run it (it clones the git tree).
+bootstrap_into () {
+	cd "$1" || die "Failed to cd to $1"
+	say ""
+	say "${YEL}Bootstrapping Mozilla Repo..."
+	say ""
+	tty_reset
+	curl -fsSLO "${BOOTSTRAP_URL}"
 	python3 bootstrap.py --vcs=git
 }
-case $1 in
-	--win) makeWinDir; exit 0;;
+case "${1:-}" in
+	--win) mkdir -p /c/mozilla-source/; bootstrap_into /c/mozilla-source/;;
+	--linux|--mac) bootstrap_into "${HOME}";;
+	"") ;;
+	*) say "${RED}Unknown option: $1 (use --win, --linux or --mac)${c0}" >&2; exit 2;;
 esac
 
-makeLinuxDir () {
-	cd $HOME &&
-	printf "\n" &&
-	printf "${YEL}Bootstrapping Mozilla Repo...\n" &&
-	printf "\n" &&
-	tput sgr0 2>/dev/null || true &&
-	curl -fsSLO https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py &&
-	python3 bootstrap.py --vcs=git
-}
-case $1 in
-	--linux) makeLinuxDir; exit 0;;
-esac
-
-makeMacDir () {
-	cd $HOME &&
-	printf "\n" &&
-	printf "${YEL}Bootstrapping Mozilla Repo...\n" &&
-	printf "\n" &&
-	tput sgr0 2>/dev/null || true &&
-	curl -fsSLO https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py &&
-	python3 bootstrap.py --vcs=git
-}
-case $1 in
-	--mac) makeMacDir; exit 0;;
-esac
-
-tput sgr0 2>/dev/null || true
+tty_reset

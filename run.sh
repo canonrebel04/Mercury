@@ -2,43 +2,25 @@
 
 # Copyright (c) 2024 Alex313031.
 
-YEL='\033[1;33m' # Yellow
-CYA='\033[1;96m' # Cyan
-RED='\033[1;31m' # Red
-GRE='\033[1;32m' # Green
-c0='\033[0m' # Reset Text
-bold='\033[1m' # Bold Text
-underline='\033[4m' # Underline Text
+set -euo pipefail
 
-# Error handling
-yell() { echo "$0: $*" >&2; }
-die() { yell "$*"; exit 111; }
-try() { "$@" || die "${RED}Failed $*"; }
+MERCURY_SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib.sh
+. "${MERCURY_SRC_DIR}/scripts/lib.sh"
 
-# --help
 displayHelp () {
-	printf "\n" &&
-	printf "${bold}${GRE}Script to run Mercury in dev mode.${c0}\n" &&
-	printf "\n"
+	say ""
+	say "${bold}${GRE}Script to run Mercury in dev mode.${c0}"
+	say ""
 }
-case $1 in
-	--help) displayHelp; exit 0;;
-esac
+parse_help_only displayHelp "$@"
 
-# mozilla source dir env variable
-if [ -z "${HG_SRC_DIR}" ]; then 
-    HG_SRC_DIR="$HOME/mozilla-unified"
-    export HG_SRC_DIR
-else 
-    HG_SRC_DIR="${HG_SRC_DIR}"
-    export HG_SRC_DIR
-fi
+resolve_hg_src_dir
 
-printf "\n" &&
-printf "${bold}${GRE}Script to run Mercury in dev mode.${c0}\n" &&
-printf "\n" &&
-tput sgr0 2>/dev/null || true &&
+say ""
+say "${bold}${GRE}Script to run Mercury in dev mode.${c0}"
+say ""
+tty_reset
 
-cd ${HG_SRC_DIR} &&
-
+cd "${HG_SRC_DIR}" || die "Failed to cd to ${HG_SRC_DIR}"
 ./mach run
