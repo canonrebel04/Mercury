@@ -52,7 +52,6 @@ if [ "${MERCURY_FAST_BUILD:-0}" = "1" ]; then
     export RUSTFLAGS="-C target-cpu=x86-64-v3 -C target-feature=+avx2 -C codegen-units=16"
 else
     ac_add_options --enable-optimize="-O3 -march=x86-64-v3"
-    ac_add_options --enable-geckodriver
     export RUSTC_OPT_LEVEL="3"
     ac_add_options RUSTC_OPT_LEVEL="3"
 
