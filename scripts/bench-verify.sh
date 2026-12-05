@@ -69,9 +69,9 @@ run_static_checks() {
 		"${MERCURY_SRC_DIR}/package.sh" \
 		"${MERCURY_SRC_DIR}"/scripts/*.sh; do
 		if bash -n "${s}"; then
-			pass "bash -n ${s#${MERCURY_SRC_DIR}/}"
+			pass "bash -n ${s#"${MERCURY_SRC_DIR}"/}"
 		else
-			fail "bash -n ${s#${MERCURY_SRC_DIR}/}"
+			fail "bash -n ${s#"${MERCURY_SRC_DIR}"/}"
 		fi
 	done
 
@@ -195,7 +195,7 @@ run_static_checks() {
 		"${MERCURY_SRC_DIR}"/mozconfigs/mozconfig-win* \
 		"${MERCURY_SRC_DIR}/mozconfigs/mozconfig-debug"; do
 		[ -f "${mc}" ] || continue
-		local rel_mc="${mc#${MERCURY_SRC_DIR}/}"
+		local rel_mc="${mc#"${MERCURY_SRC_DIR}"/}"
 		expanded="$(expand_mc "${mc}" 2>/dev/null)"
 		if grep -qE -- '-fcf-protection=|-D_FORTIFY_SOURCE=3|-mbranch-protection=' <<<"${expanded}"; then
 			fail "${rel_mc} unexpectedly contains GNU/ARM64 release hardening flags"
@@ -224,7 +224,7 @@ run_static_checks() {
 		case "${mc}" in
 			*debug*) continue ;;
 		esac
-		local rel_mc="${mc#${MERCURY_SRC_DIR}/}"
+		local rel_mc="${mc#"${MERCURY_SRC_DIR}"/}"
 		expanded="$(expand_mc "${mc}" 2>/dev/null)"
 		if grep -qE '^AC --enable-fontations$' <<<"${expanded}" && \
 		   grep -qE "^ENV export USE_LIBZ_RS='1'$" <<<"${expanded}"; then
