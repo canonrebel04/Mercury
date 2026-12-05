@@ -2799,3 +2799,25 @@ index c13e4d45252d..09f261e31a5f 100644
 -    <string name="app_name" translatable="false">Firefox</string>
 +    <string name="app_name" translatable="false">Mercury</string>
  </resources>
+diff --git a/mobile/android/fenix/app/src/release/AndroidManifest.xml b/mobile/android/fenix/app/src/release/AndroidManifest.xml
+index 2c5ce502d0..5e48aa9179 100644
+--- a/mobile/android/fenix/app/src/release/AndroidManifest.xml
++++ b/mobile/android/fenix/app/src/release/AndroidManifest.xml
+@@ -4,15 +4,10 @@
+    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+ 
+ <!--
+-  sharedUserId: This release type is meant to replace Firefox (Release channel) and therefore needs to inherit
+-                its sharedUserId for all eternity. Shipping an app update without sharedUserId can have
+-                fatal consequences. For example see:
+-                - https://issuetracker.google.com/issues/36924841
+-                - https://issuetracker.google.com/issues/36905922
++  Mercury: no sharedUserId. Mercury is a separate app and must not inherit
++  Firefox's shared user id (the release build type no longer defines the placeholder).
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
+-    android:sharedUserId="${sharedUserId}"
+-    android:sharedUserMaxSdkVersion="32"
+     tools:targetApi="33">
+ </manifest>
