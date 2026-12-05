@@ -261,6 +261,28 @@ await test("Sub-Project 3 security/sandbox/Fission/TLS prefs in 0003 and 0036 ex
   }
 });
 
+await test("fingerprint parity: 0003/0036 do not send DNT or enable ML-KEM-1024, GPC stays on (0003)", () => {
+  for (const name of [
+    "0003-browser-app-profile-firefox.js.patch",
+    "0036-android-geckoview-mercury-speed-privacy.patch",
+  ]) {
+    const patch = readFileSync(join(repoRoot, "patches/firefox", name), "utf8");
+    assert.ok(
+      !/^\+\s*pref\("privacy\.donottrackheader\.enabled"/m.test(patch),
+      `${name} must not set privacy.donottrackheader.enabled (stock Firefox does not send DNT)`
+    );
+    assert.ok(
+      !/^\+\s*pref\("security\.tls\.enable_mlkem1024"/m.test(patch),
+      `${name} must leave security.tls.enable_mlkem1024 at the upstream default (off)`
+    );
+  }
+  const p0003 = readFileSync(
+    join(repoRoot, "patches/firefox/0003-browser-app-profile-firefox.js.patch"),
+    "utf8"
+  );
+  assert.match(p0003, /^\+pref\("privacy\.globalprivacycontrol\.enabled", true\);/m);
+});
+
 await test("0043-mercury-per-site-jit-allowlist.patch C++ markers and mercury.mjs / 0032 l10n coverage", () => {
   const p0043Path = join(
     repoRoot,

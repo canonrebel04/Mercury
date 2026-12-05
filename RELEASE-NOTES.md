@@ -3,6 +3,8 @@
 - Rebased onto Firefox 162.0b5 (`FIREFOX_162_0b5_RELEASE`) to get ahead of Firefox 162. This will be retargeted to `FIREFOX_162_0_RELEASE` when Firefox 162.0 ships. No binaries are built from this base.
 - Dropped `0030` (legacy `privacy.js`) and `0031` (legacy `privacy.inc.xhtml`): Firefox 162 removed the legacy Privacy pane. The Hardened mode group is still registered through `config/privacy.mjs` (`0029`) and listed in the Privacy pane in `preferences.js` (`0033`).
 - Regenerated `0003`, `0032`, `0033`, `0036` and `0040` for upstream changes, and refreshed context in `0034` and `0041`. See the pull request for per-patch notes.
+- Privacy fingerprint parity: Mercury no longer sends the legacy `DNT: 1` header (`0003`, `0036`; stock Firefox stopped sending it, so it singled Mercury out; Global Privacy Control stays on) and no longer forces `security.tls.enable_mlkem1024` on (upstream default, off, so the TLS/HTTP3 ClientHello key-share list matches stock Firefox; the upstream ML-KEM-768 hybrid is unchanged).
+- Safer and Safest security levels now also turn off the irregexp native-regexp JIT (`javascript.options.native_regexp`) on desktop and Android. It is read at JS-engine startup, so it takes effect for new processes after a restart. (Tor Browser's `javascript.options.asmjs` has no counterpart in Firefox 162, so nothing is set for it.)
 
 # Mercury 161.0
 

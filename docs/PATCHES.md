@@ -6,7 +6,7 @@
  - Disable all telemetry and reporting.
  - Remove all debugging constructs and enable hardening by default.
  - Enable backspace to go back, and GPU acceleration by default.
- - Enable [Do Not Track](https://allaboutdnt.com/) and [Global Privacy Control](https://globalprivacycontrol.org/#about).
+ - Enable [Global Privacy Control](https://globalprivacycontrol.org/#about). The legacy Do Not Track header is not sent (stock Firefox does not send it either, so sending it would make Mercury stand out).
  - Disable Pocket, highlights, and suggested content on the new tab page.
  - Restore top bar to ~ESR78 state with home button and developer button.
  - Allow installing unsigned extensions.

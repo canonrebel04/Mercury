@@ -184,12 +184,15 @@ test("security levels: safer disables Ion/WASM; safest disables all JIT & WebGL;
   mod.applySecurityLevel("safer", a);
   assert.equal(prefs._user.get("javascript.options.ion"), false);
   assert.equal(prefs._user.get("javascript.options.wasm"), false);
+  assert.equal(prefs._user.get("javascript.options.native_regexp"), false);
   assert.ok(!prefs._user.has("webgl.disabled"));
   mod.applySecurityLevel("safest", a);
+  assert.equal(prefs._user.get("javascript.options.native_regexp"), false);
   assert.equal(prefs._user.get("javascript.options.baselinejit"), false);
   assert.equal(prefs._user.get("webgl.disabled"), true);
   mod.applySecurityLevel("standard", a);
   assert.ok(!prefs._user.has("javascript.options.ion"));
+  assert.ok(!prefs._user.has("javascript.options.native_regexp"));
   assert.ok(!prefs._user.has("webgl.disabled"));
 });
 

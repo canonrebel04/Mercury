@@ -544,14 +544,7 @@ addPrefSetting(
   "mercuryPostQuantum",
   "media.webrtc.send_mlkem_keyshare",
   "bool",
-  true,
-  {
-    extraObservedPrefs: ["security.tls.enable_mlkem1024"],
-    set: val => {
-      writePref("security.tls.enable_mlkem1024", "bool", val);
-      return val;
-    },
-  }
+  true
 );
 
 addPrefSetting("mercuryECH", "network.dns.echconfig.enabled", "bool", true, {
