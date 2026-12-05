@@ -1,0 +1,38 @@
+# Settings shared by every Mercury mozconfig (desktop, Android and debug).
+# Included from each target with: . "$topsrcdir/mozconfig.d/common"
+
+ac_add_options --disable-artifact-builds
+export MOZ_INCLUDE_SOURCE_INFO=1
+export VERBOSE=1
+
+# Security
+ac_add_options --enable-hardening
+
+# Features
+ac_add_options --enable-rust-simd
+ac_add_options --enable-raw
+ac_add_options --enable-webrtc
+ac_add_options --enable-jxl
+
+# Client settings: no crash reporter, updater, telemetry or parental controls
+ac_add_options --disable-parental-controls
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+mk_add_options MOZ_CRASHREPORTER=0
+mk_add_options MOZ_DATA_REPORTING=0
+mk_add_options MOZ_SERVICES_HEALTHREPORT=0
+mk_add_options MOZ_TELEMETRY_REPORTING=
+export MOZ_CRASHREPORTER=0
+export MOZ_DATA_REPORTING=0
+export MOZ_TELEMETRY_REPORTING=
+
+# API Keys
+# None: Mercury ships without Google (or other) API keys.
+
+# Branding
+ac_add_options --with-app-name=mercury
+ac_add_options --with-app-basename=Mercury
+
+# Autoclobber
+mk_add_options AUTOCLOBBER=1
+export AUTOCLOBBER=1
