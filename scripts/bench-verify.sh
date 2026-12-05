@@ -52,6 +52,15 @@ fail() { printf '[FAIL] %s\n' "$*" >&2; EXIT_CODE=1; }
 info() { printf '[INFO] %s\n' "$*"; }
 EXIT_CODE=0
 
+# Effective settings of a mozconfig (includes resolved), as printed by
+# scripts/mozconfig-expand.sh. Extra args are KEY=VALUE env overrides.
+# Prints to stdout so callers capture it first (grep -q on a pipe would
+# SIGPIPE the expander and trip pipefail).
+expand_mc() {
+	local mc="$1"; shift
+	env -i PATH="${PATH}" HOME="${HOME}" "$@" "${MERCURY_SRC_DIR}/scripts/mozconfig-expand.sh" "${mc}"
+}
+
 run_static_checks() {
 	info "=== 1. Shell script syntax checks (bash -n) ==="
 	for s in \
@@ -60,9 +69,9 @@ run_static_checks() {
 		"${MERCURY_SRC_DIR}/package.sh" \
 		"${MERCURY_SRC_DIR}"/scripts/*.sh; do
 		if bash -n "${s}"; then
-			pass "bash -n ${s#${MERCURY_SRC_DIR}/}"
+			pass "bash -n ${s#"${MERCURY_SRC_DIR}"/}"
 		else
-			fail "bash -n ${s#${MERCURY_SRC_DIR}/}"
+			fail "bash -n ${s#"${MERCURY_SRC_DIR}"/}"
 		fi
 	done
 
@@ -107,7 +116,9 @@ run_static_checks() {
 		mozconfigs/mozconfig-win-avx2-cross \
 		mozconfigs/mozconfig-android-arm64; do
 		local full_mc="${MERCURY_SRC_DIR}/${mc}"
-		if grep -qE '^\s*ac_add_options\s+--enable-clang-plugin' "${full_mc}"; then
+		local expanded
+		expanded="$(expand_mc "${full_mc}")" || { fail "${mc} does not expand"; continue; }
+		if grep -qE '^AC --enable-clang-plugin' <<<"${expanded}"; then
 			fail "${mc} still enables --enable-clang-plugin"
 		else
 			pass "${mc} has no --enable-clang-plugin"
@@ -120,26 +131,16 @@ run_static_checks() {
 
 		# Test fast mode, PGO profile-use mode, and BOLT mode
 		local fast_out pgo_out
-		fast_out="$(env -i PATH="$PATH" HOME="$HOME" MERCURY_FAST_BUILD=1 sh -e -c '
-			ac_add_options() { printf "AC:%s\n" "$*"; }
-			mk_add_options() { printf "MK:%s\n" "$*"; }
-			. "$1"
-			printf "RUSTFLAGS=%s\nLDFLAGS=%s\n" "${RUSTFLAGS:-}" "${LDFLAGS:-}"
-		' _ "${full_mc}")" || { fail "${mc} failed under MERCURY_FAST_BUILD=1"; continue; }
-		if printf '%s\n' "${fast_out}" | grep -qE 'AC:--enable-lto|AC:MOZ_PGO=1|AC:--enable-profile-'; then
+		fast_out="$(expand_mc "${full_mc}" MERCURY_FAST_BUILD=1)" || { fail "${mc} failed under MERCURY_FAST_BUILD=1"; continue; }
+		if printf '%s\n' "${fast_out}" | grep -qE '^AC (--enable-lto|MOZ_PGO=1|--enable-profile-)'; then
 			fail "${mc} leaked LTO or PGO under MERCURY_FAST_BUILD=1"
 		else
 			pass "${mc} MERCURY_FAST_BUILD=1 cleanly disables LTO & PGO"
 		fi
 
-		pgo_out="$(env -i PATH="$PATH" HOME="$HOME" MERCURY_PGO_PROFILE="${fake_prof}" MERCURY_BOLT=1 sh -e -c '
-			ac_add_options() { printf "AC:%s\n" "$*"; }
-			mk_add_options() { printf "MK:%s\n" "$*"; }
-			. "$1"
-			printf "RUSTFLAGS=%s\nLDFLAGS=%s\n" "${RUSTFLAGS:-}" "${LDFLAGS:-}"
-		' _ "${full_mc}")" || { fail "${mc} failed under MERCURY_PGO_PROFILE"; continue; }
-		if printf '%s\n' "${pgo_out}" | grep -q 'AC:--with-pgo-profile-path=' && \
-		   ! printf '%s\n' "${pgo_out}" | grep -q 'AC:MOZ_PGO=1'; then
+		pgo_out="$(expand_mc "${full_mc}" MERCURY_PGO_PROFILE="${fake_prof}" MERCURY_BOLT=1)" || { fail "${mc} failed under MERCURY_PGO_PROFILE"; continue; }
+		if printf '%s\n' "${pgo_out}" | grep -q '^AC --with-pgo-profile-path=' && \
+		   ! printf '%s\n' "${pgo_out}" | grep -q '^AC MOZ_PGO=1'; then
 			pass "${mc} MERCURY_PGO_PROFILE emits single-pass --with-pgo-profile-path without MOZ_PGO=1 conflict"
 		else
 			fail "${mc} MERCURY_PGO_PROFILE output invalid:\n${pgo_out}"
@@ -165,8 +166,9 @@ run_static_checks() {
 		mozconfigs/mozconfig-sse3 \
 		mozconfigs/mozconfig-sse4; do
 		local full_mc="${MERCURY_SRC_DIR}/${mc}"
-		if grep -q -- '-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3' "${full_mc}" && \
-		   grep -q -- '-fcf-protection=branch' "${full_mc}"; then
+		expanded="$(expand_mc "${full_mc}")"
+		if grep -q -- '-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3' <<<"${expanded}" && \
+		   grep -q -- '-fcf-protection=branch' <<<"${expanded}"; then
 			pass "${mc} enables -D_FORTIFY_SOURCE=3 and -fcf-protection=branch"
 		else
 			fail "${mc} missing -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 or -fcf-protection=branch"
@@ -175,13 +177,15 @@ run_static_checks() {
 
 	for mc in mozconfigs/mozconfig-arm64 mozconfigs/mozconfig-android-arm64; do
 		local full_mc="${MERCURY_SRC_DIR}/${mc}"
-		if grep -q -- '-mbranch-protection=standard' "${full_mc}"; then
+		expanded="$(expand_mc "${full_mc}")"
+		if grep -q -- '-mbranch-protection=standard' <<<"${expanded}"; then
 			pass "${mc} enables -mbranch-protection=standard"
 		else
 			fail "${mc} missing -mbranch-protection=standard"
 		fi
 	done
-	if grep -q -- '-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3' "${MERCURY_SRC_DIR}/mozconfigs/mozconfig-arm64"; then
+	expanded="$(expand_mc "${MERCURY_SRC_DIR}/mozconfigs/mozconfig-arm64")"
+	if grep -q -- '-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3' <<<"${expanded}"; then
 		pass "mozconfigs/mozconfig-arm64 enables -D_FORTIFY_SOURCE=3"
 	else
 		fail "mozconfigs/mozconfig-arm64 missing -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3"
@@ -191,8 +195,9 @@ run_static_checks() {
 		"${MERCURY_SRC_DIR}"/mozconfigs/mozconfig-win* \
 		"${MERCURY_SRC_DIR}/mozconfigs/mozconfig-debug"; do
 		[ -f "${mc}" ] || continue
-		local rel_mc="${mc#${MERCURY_SRC_DIR}/}"
-		if grep -qE -- '-fcf-protection=|-D_FORTIFY_SOURCE=3|-mbranch-protection=' "${mc}"; then
+		local rel_mc="${mc#"${MERCURY_SRC_DIR}"/}"
+		expanded="$(expand_mc "${mc}" 2>/dev/null)"
+		if grep -qE -- '-fcf-protection=|-D_FORTIFY_SOURCE=3|-mbranch-protection=' <<<"${expanded}"; then
 			fail "${rel_mc} unexpectedly contains GNU/ARM64 release hardening flags"
 		else
 			pass "${rel_mc} free of incompatible GNU/ARM64 hardening flags"
@@ -219,9 +224,10 @@ run_static_checks() {
 		case "${mc}" in
 			*debug*) continue ;;
 		esac
-		local rel_mc="${mc#${MERCURY_SRC_DIR}/}"
-		if grep -qE '^\s*ac_add_options\s+--enable-fontations\b' "${mc}" && \
-		   grep -qE '^\s*export\s+USE_LIBZ_RS=1\b' "${mc}"; then
+		local rel_mc="${mc#"${MERCURY_SRC_DIR}"/}"
+		expanded="$(expand_mc "${mc}" 2>/dev/null)"
+		if grep -qE '^AC --enable-fontations$' <<<"${expanded}" && \
+		   grep -qE "^ENV export USE_LIBZ_RS='1'$" <<<"${expanded}"; then
 			pass "${rel_mc} enables --enable-fontations and USE_LIBZ_RS=1"
 		else
 			fail "${rel_mc} missing --enable-fontations or export USE_LIBZ_RS=1"

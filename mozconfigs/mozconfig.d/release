@@ -1,0 +1,20 @@
+# Settings shared by every optimized (non-debug) Mercury build.
+# Included from each release target with: . "$topsrcdir/mozconfig.d/release"
+
+ac_add_options --enable-release
+ac_add_options --disable-debug
+ac_add_options --disable-debug-symbols
+ac_add_options --disable-debug-js-modules
+ac_add_options --disable-tests
+ac_add_options --enable-jemalloc
+ac_add_options --enable-fontations
+export USE_LIBZ_RS=1
+ac_add_options --disable-backgroundtasks
+mk_add_options MOZILLA_OFFICIAL=1
+export MOZILLA_OFFICIAL=1
+mk_add_options MOZ_OPTIMIZE=1
+export MOZ_OPTIMIZE=1
+# ${changeset} is a Mercurial leftover and is empty on git checkouts.
+# An empty MOZ_SOURCE_CHANGESET makes build/variables.py call hg and fail.
+# Use the Firefox source tree's git HEAD (override by exporting it first).
+export MOZ_SOURCE_CHANGESET="${MOZ_SOURCE_CHANGESET:-$(git rev-parse HEAD 2>/dev/null || echo mercury)}"

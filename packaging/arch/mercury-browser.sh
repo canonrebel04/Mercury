@@ -1,18 +1,13 @@
 #!/bin/bash
 
+set -euo pipefail
+
 # Copyright (c) 2024 The Chromium Authors, Mozilla, and Alex313031. All rights reserved.
 # Use of this source code is governed by a license that can be found in the LICENSE file.
 
 # Let the wrapped binary know that it has been run through the wrapper.
-export MERCURY_WRAPPER="`readlink -f "$0"`"
-
-HERE="`dirname "$MERCURY_WRAPPER"`"
-
-# APPNAME for GTK.
-APPNAME=mercury
-
-# Set XDG Title variable
-TITLE="Mercury"
+MERCURY_WRAPPER="$(readlink -f "$0")"
+export MERCURY_WRAPPER
 
 usage () {
   echo "mercury-browser [-h|--help] [--temp-profile] [options] [URL]"
@@ -28,7 +23,7 @@ usage () {
   echo "        --mcp-headless             Run the --mcp browser headless"
   echo
   echo " Other supported options are:"
-  MANWIDTH=80 man mercury-browser | sed -e '1,/OPTIONS/d; /ENVIRONMENT/,$d'
+  MANWIDTH=80 man mercury-browser | sed -e '1,/OPTIONS/d; /ENVIRONMENT/,$d' || true
   echo " See 'man mercury-browser' for more details"
 }
 
@@ -73,9 +68,9 @@ done
 # glob-expanded or re-split later on.
 MERCURY_USER_FLAGS=()
 if [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/mercury/mercury-flags.conf ]]; then
-   read -r -a MERCURY_USER_FLAGS < <(tr '\n' ' ' < "${XDG_CONFIG_HOME:-$HOME/.config}/mercury/mercury-flags.conf")
+   read -r -a MERCURY_USER_FLAGS < <(tr '\n' ' ' < "${XDG_CONFIG_HOME:-$HOME/.config}/mercury/mercury-flags.conf") || true
 elif [[ -f ~/.mercury/mercury-flags.conf ]]; then
-   read -r -a MERCURY_USER_FLAGS < <(tr '\n' ' ' < ~/.mercury/mercury-flags.conf)
+   read -r -a MERCURY_USER_FLAGS < <(tr '\n' ' ' < ~/.mercury/mercury-flags.conf) || true
 fi
 
 # Browser binary. MERCURY_BIN is only meant for testing the wrapper.
@@ -110,16 +105,16 @@ if [ $want_mcp -eq 1 ] ; then
   echo "Mercury MCP: Remote Agent on 127.0.0.1 (port ${mcp_port}; 0 = random)." >&2
   echo "Mercury MCP: automation profile: $mcp_profile" >&2
   echo "Mercury MCP: anyone on this machine can control this browser while it runs." >&2
-  exec "$MERCURY_BIN" "${MCP_FLAGS[@]}" "${MERCURY_USER_FLAGS[@]}" "$@"
+  exec "$MERCURY_BIN" "${MCP_FLAGS[@]}" ${MERCURY_USER_FLAGS[@]+"${MERCURY_USER_FLAGS[@]}"} "$@"
 fi
 
 # Launch executable
 if [ $want_temp_profile -eq 1 ] ; then
   TEMP_PROFILE="$(mktemp -d)" &&
   echo "Note: Using temporary profile: $TEMP_PROFILE"
-  "$MERCURY_BIN" --profile "$TEMP_PROFILE" "${MERCURY_USER_FLAGS[@]}" "$@"
+  "$MERCURY_BIN" --profile "$TEMP_PROFILE" ${MERCURY_USER_FLAGS[@]+"${MERCURY_USER_FLAGS[@]}"} "$@"
 fi
 
 if [ $want_temp_profile -eq 0 ] ; then
-  "$MERCURY_BIN" "${MERCURY_USER_FLAGS[@]}" "$@"
+  "$MERCURY_BIN" ${MERCURY_USER_FLAGS[@]+"${MERCURY_USER_FLAGS[@]}"} "$@"
 fi

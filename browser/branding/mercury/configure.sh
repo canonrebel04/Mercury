@@ -2,6 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+# Sourced by Firefox's configure (plain sh), which reads these variables, so
+# no `set -euo pipefail` here.
+# shellcheck shell=sh disable=SC2034
+
 MOZ_APP_NAME=mercury
 
 MOZ_APP_BASENAME="Mercury"

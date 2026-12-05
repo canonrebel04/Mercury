@@ -10,87 +10,34 @@
 ##   MERCURY_LTO_MODE=auto|cross,full|full|thin|off
 ##   MERCURY_BOLT=1                Emit ELF relocations (-Wl,--emit-relocs) for llvm-bolt
 
-# Build only Mercury
-ac_add_options --enable-application=browser
-ac_add_options --disable-artifact-builds
+# Shared settings (mozconfig.d/ is copied next to the mozconfig by setup.sh)
+. "$topsrcdir/mozconfig.d/common"
+. "$topsrcdir/mozconfig.d/release"
+. "$topsrcdir/mozconfig.d/desktop"
 
 # Build for Linux
 ac_add_options --target=x86_64-pc-linux-gnu
 ac_add_options --enable-default-toolkit=cairo-gtk3-x11-wayland
 ac_add_options --enable-bootstrap
-export MOZ_INCLUDE_SOURCE_INFO=1
 
 # Base release / stripping settings (no --enable-clang-plugin in release builds)
-ac_add_options --enable-release
-ac_add_options --disable-debug
-ac_add_options --disable-debug-symbols
-ac_add_options --disable-debug-js-modules
-ac_add_options --disable-tests
 ac_add_options --enable-strip
 ac_add_options --enable-install-strip
 ac_add_options --disable-elf-hack
-ac_add_options --enable-jemalloc
-ac_add_options --enable-rust-simd
-ac_add_options --enable-fontations
-export USE_LIBZ_RS=1
-ac_add_options --enable-hardening
 ac_add_options --disable-dmd
 ac_add_options --disable-necko-wifi
-mk_add_options MOZILLA_OFFICIAL=1
-MOZILLA_OFFICIAL=1
-export MOZILLA_OFFICIAL=1
-mk_add_options MOZ_OPTIMIZE=1
-MOZ_OPTIMIZE=1
-export MOZ_OPTIMIZE=1
 export STRIP_FLAGS="--strip-debug --strip-unneeded"
 
-# Media settings
-ac_add_options --enable-sandbox
-ac_add_options --enable-raw
-ac_add_options --enable-webrtc
 ac_add_options --enable-pulseaudio
 ac_add_options --enable-alsa
-ac_add_options --enable-jxl
 ac_add_options --enable-eme=widevine
 
-# Add-ons
-# Extension signing is enforced (no unsigned scopes / sideloading).
-
-# Client settings
-ac_add_options --disable-parental-controls
-ac_add_options --disable-crashreporter
-ac_add_options --disable-updater
 ac_add_options --disable-default-browser-agent
-ac_add_options --disable-backgroundtasks
-# ${changeset} is a Mercurial leftover and is empty on git checkouts.
-# An empty MOZ_SOURCE_CHANGESET makes build/variables.py call hg and fail.
-# Use the Firefox source tree's git HEAD (override by exporting it first).
-export MOZ_SOURCE_CHANGESET="${MOZ_SOURCE_CHANGESET:-$(git rev-parse HEAD 2>/dev/null || echo mercury)}"
-mk_add_options MOZ_CRASHREPORTER=0
-mk_add_options MOZ_DATA_REPORTING=0
-mk_add_options MOZ_SERVICES_HEALTHREPORT=0
-mk_add_options MOZ_TELEMETRY_REPORTING=
-export MOZ_CRASHREPORTER=0
-export MOZ_DATA_REPORTING=0
-export MOZ_TELEMETRY_REPORTING=
-export MOZ_PACKAGE_JSSHELL=1
 
-# API Keys
-# None: Mercury ships without Google (or other) API keys.
-
-# Branding
-ac_add_options --with-app-name=mercury
-ac_add_options --with-app-basename=Mercury
-ac_add_options --with-branding=browser/branding/mercury
 ac_add_options --with-l10n-base="$PWD/browser/locales/en-US"
-ac_add_options --with-distribution-id=com.alex313031.mercury
 
 # Make flags (honors caller MOZ_MAKE_FLAGS, defaults to available cores)
 mk_add_options MOZ_MAKE_FLAGS="${MOZ_MAKE_FLAGS:--j$(nproc 2>/dev/null || echo 16)}"
-
-# Autoclobber
-mk_add_options AUTOCLOBBER=1
-export AUTOCLOBBER=1
 
 # Optimization, PGO, LTO, and BOLT controls
 if [ "${MERCURY_FAST_BUILD:-0}" = "1" ]; then
@@ -105,7 +52,6 @@ if [ "${MERCURY_FAST_BUILD:-0}" = "1" ]; then
     export RUSTFLAGS="-C target-cpu=x86-64-v3 -C target-feature=+avx2 -C codegen-units=16"
 else
     ac_add_options --enable-optimize="-O3 -march=x86-64-v3"
-    ac_add_options --enable-geckodriver
     export RUSTC_OPT_LEVEL="3"
     ac_add_options RUSTC_OPT_LEVEL="3"
 
@@ -191,5 +137,3 @@ else
 
     unset _mercury_cc _mercury_cc_maj _mercury_rs_maj _mercury_llvm_match _mercury_pgo_mode _mercury_lto
 fi
-
-export VERBOSE=1
