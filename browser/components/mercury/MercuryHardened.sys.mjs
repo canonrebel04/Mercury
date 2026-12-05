@@ -183,8 +183,13 @@ export function restoreHardened(prefs) {
 /**
  * Tor-inspired Security Levels:
  * - "standard": Full SpiderMonkey JIT & WASM speed + all network/LNA/PQ/ECH/CRLite protections.
- * - "safer":    Disables Ion JIT, WASM, MathML, and SVG OpenType fonts (~80% less JIT/WASM attack surface).
- * - "safest":   Disables all JS JITs, WASM, MathML, SVG OpenType fonts, WebGL, and remote downloadable fonts.
+ * - "safer":    Disables Ion JIT, WASM, the irregexp native regexp JIT, MathML, and SVG OpenType fonts (~80% less JIT/WASM attack surface).
+ * - "safest":   Disables all JS JITs, WASM, the irregexp native regexp JIT, MathML, SVG OpenType fonts, WebGL, and remote downloadable fonts.
+ *
+ * Note: javascript.options.native_regexp is read once at JS-engine startup
+ * (LoadStartupJSPrefs), so a change applies to newly started processes / after
+ * a restart. (Tor Browser's asm.js pref has no equivalent in Firefox 162: asm.js
+ * validation no longer exists, and WASM is already off here.)
  */
 export function applySecurityLevel(level, prefs) {
   const safeLevel =
@@ -197,6 +202,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.clear("javascript.options.wasm");
     prefs.clear("javascript.options.wasm_baselinejit");
     prefs.clear("javascript.options.wasm_optimizingjit");
+    prefs.clear("javascript.options.native_regexp");
     prefs.clear("mathml.disabled");
     prefs.clear("gfx.font_rendering.opentype_svg.enabled");
     prefs.clear("webgl.disabled");
@@ -208,6 +214,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.set("javascript.options.wasm", false);
     prefs.set("javascript.options.wasm_baselinejit", false);
     prefs.set("javascript.options.wasm_optimizingjit", false);
+    prefs.set("javascript.options.native_regexp", false);
     prefs.set("mathml.disabled", true);
     prefs.set("gfx.font_rendering.opentype_svg.enabled", false);
     prefs.clear("webgl.disabled");
@@ -219,6 +226,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.set("javascript.options.wasm", false);
     prefs.set("javascript.options.wasm_baselinejit", false);
     prefs.set("javascript.options.wasm_optimizingjit", false);
+    prefs.set("javascript.options.native_regexp", false);
     prefs.set("mathml.disabled", true);
     prefs.set("gfx.font_rendering.opentype_svg.enabled", false);
     prefs.set("webgl.disabled", true);
