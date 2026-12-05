@@ -251,6 +251,7 @@ copyWinCrossAVX2 () {
 	printf "${GRE}Copying Windows AVX2 (Cross Compile) mozconfig${c0}\n" &&
 	printf "\n" &&
 	applyPatch "${MERCURY_SRC_DIR}/patches/optional/ffp-contract-fast.patch" &&
+	applyPatch "${MERCURY_SRC_DIR}/patches/optional/win-cross-midl-clang-cl.patch" &&
 	cp -v ./mozconfigs/mozconfig-win-avx2-cross "${HG_SRC_DIR}/mozconfig"
 }
 case $1 in
