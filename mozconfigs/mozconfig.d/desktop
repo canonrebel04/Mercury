@@ -10,9 +10,6 @@ ac_add_options --enable-sandbox
 # Add-ons
 # Extension signing is enforced (no unsigned scopes / sideloading).
 
-# Client settings
-export MOZ_PACKAGE_JSSHELL=1
-
 # Branding
 ac_add_options --with-branding=browser/branding/mercury
 ac_add_options --with-distribution-id=com.alex313031.mercury
