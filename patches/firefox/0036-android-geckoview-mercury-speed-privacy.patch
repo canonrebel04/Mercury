@@ -126,7 +126,7 @@ diff --git a/mobile/android/app/geckoview-prefs.js b/mobile/android/app/geckovie
 index 3cf841dd1bdb..c42668f7a99b 100644
 --- a/mobile/android/app/geckoview-prefs.js
 +++ b/mobile/android/app/geckoview-prefs.js
-@@ -383,7 +383,207 @@ pref("xpinstall.signatures.required", true);
+@@ -383,7 +383,208 @@ pref("xpinstall.signatures.required", true);
  pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
  pref("xpinstall.whitelist.fileRequest", false);
  
@@ -159,7 +159,8 @@ index 3cf841dd1bdb..c42668f7a99b 100644
 +pref("gfx.webrender.svg-simple-clips", true);
 +pref("gfx.webrender.svg-mask-propagates-activity", true);
 +pref("gfx.webrender.svg-images.opacity", true);
-+pref("gfx.webrender.svg-filter-effects.also-convert-css-filters", true);
++pref("gfx.webrender.svg-filter-effects", false); // experimental WR SVG/CSS filter path drops painting of filtered hover elements (modrinth cards vanish)
++pref("gfx.webrender.svg-filter-effects.also-convert-css-filters", false);
 +pref("gfx.canvas.accelerated", true);
 +pref("gfx.canvas.accelerated.cache-items", 8192);
 +pref("gfx.canvas.accelerated.cache-size", 512);
