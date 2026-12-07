@@ -63,7 +63,7 @@ index cf1a2392c553..ca04c4788fd0 100644
 +pref("gfx.webrender.svg-simple-clips", true);
 +pref("gfx.webrender.svg-mask-propagates-activity", true);
 +pref("gfx.webrender.svg-images.opacity", true);
-+pref("gfx.webrender.svg-filter-effects.also-convert-css-filters", true);
++pref("gfx.webrender.svg-filter-effects.also-convert-css-filters", false); // upstream default; true breaks CSS filter:brightness() hover paint (modrinth cards vanish)
 +pref("gfx.canvas.accelerated", true);
 +// Always show menu bar (browser.menu.showViewImageInfo is enabled in-place below).
 +// pref("ui.key.menuAccessKeyFocuses", false);
