@@ -1,9 +1,9 @@
 diff --git a/build/pgo/index.html b/build/pgo/index.html
-index cc6e37c2ff72..8bfdea506084 100644
+index 90616b1c10d2..5c541d931f64 100644
 --- a/build/pgo/index.html
 +++ b/build/pgo/index.html
-@@ -226,6 +226,9 @@
-     )
+@@ -243,6 +243,9 @@
+     new Item("image_decoding.html", extendedTimeout, "benchmark")
    );
  
 +  // Mercury: local Canvas2D + modern JS/Wasm + DOM/Layout PGO workload.

@@ -21,7 +21,7 @@ Needs Node 18+, Python 3 and a stock Firefox **159.0.1** for Linux
 
 `make-test-browser.py` copies the stock browser and patches its `omni.ja`
 files with Mercury's front-end changes: the prefs from patch 0003, BrowserGlue
-(0024), the Settings UI (0029-0033), the Mercury modules and
+(0024), the Settings UI (0029, 0032, 0033), the Mercury modules and
 `policies.json`. C++ patches and the de-Google `all.js` patch need a real
 build and aren't included.
 

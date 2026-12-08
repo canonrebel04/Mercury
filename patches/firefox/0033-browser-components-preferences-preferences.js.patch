@@ -1,8 +1,8 @@
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index df1663c..fa59b90 100644
+index 3d1fb3e7de7a..09758ddcc6cc 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -400,7 +400,13 @@ const CONFIG_PANES = Object.freeze({
+@@ -391,7 +391,13 @@ const CONFIG_PANES = Object.freeze({
        "chrome://browser/content/preferences/config/passwords-autofill.mjs",
    },
    profiles: {
@@ -17,17 +17,16 @@ index df1663c..fa59b90 100644
      l10nId: "preferences-profiles-group-header",
      groupIds: ["profilePane"],
    },
-@@ -452,12 +458,27 @@ const CONFIG_PANES = Object.freeze({
-       "cookiesAndSiteData2",
-       "history2",
-       "nonTechnicalPrivacy2",
+@@ -450,11 +456,26 @@ const CONFIG_PANES = Object.freeze({
+       "cookiesAndSiteData",
+       "history",
+       "nonTechnicalPrivacy",
 +      // Mercury: Hardened mode switch.
 +      "mercuryHardened",
        "dnsOverHttps",
        "connectionLink",
      ],
      module: "chrome://browser/content/preferences/config/privacy.mjs",
-     replaces: "privacy",
    },
 +  mercury: {
 +    l10nId: "pane-mercury-section",
@@ -45,30 +44,15 @@ index df1663c..fa59b90 100644
    search: {
      l10nId: "search-section",
      groupIds: [
-@@ -485,6 +506,7 @@ const CONFIG_PANES = Object.freeze({
+@@ -481,6 +502,7 @@ const CONFIG_PANES = Object.freeze({
        "referrals",
      ],
      module: "chrome://browser/content/preferences/config/account-sync.mjs",
 +    visible: () => Services.prefs.getBoolPref("identity.fxaccounts.enabled", false),
-     replaces: "sync",
    },
    moreFromMozilla: {
-@@ -615,9 +637,11 @@ function init_all() {
-   );
-   let categorySync = document.getElementById("category-sync");
-   if (redesignEnabled) {
--    categorySync.setAttribute("data-l10n-id", "pane-account-sync-title2");
--    categorySync.iconSrc = "chrome://browser/skin/fxa/avatar-empty.svg";
--    categorySync.hidden = false;
-+    if (accountsEnabled) {
-+      categorySync.setAttribute("data-l10n-id", "pane-account-sync-title2");
-+      categorySync.iconSrc = "chrome://browser/skin/fxa/avatar-empty.svg";
-+      categorySync.hidden = false;
-+    }
-   } else if (accountsEnabled) {
-     categorySync.hidden = false;
-     register_module("paneSync", gSyncPane);
-@@ -760,10 +784,20 @@ async function gotoPref(
+     l10nId: "more-from-moz-page-header",
+@@ -728,10 +750,20 @@ async function gotoPref(
  ) {
    let redesignEnabled = srdSectionPrefs.all;
    let categories = document.getElementById("categories");

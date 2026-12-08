@@ -1,3 +1,10 @@
+# Mercury 162.0 (unreleased)
+
+- Retargeted from Firefox 162.0b5 (`FIREFOX_162_0b5_RELEASE`) onto the Firefox 162.0 release (`FIREFOX_162_0_RELEASE`, `e1faf9f526`). Firefox 162.0 differs from 162.0b5 in 7 files (session history validation in `docshell/`, version files, `CLOBBER`, `.arcconfig`), none of which Mercury's patches touch. All 40 patches in `patches/firefox/` and the 3 optional patches apply cleanly in order with no changes.
+- Started as a rebase onto Firefox 162.0b5 to get ahead of Firefox 162.
+- Dropped `0030` (legacy `privacy.js`) and `0031` (legacy `privacy.inc.xhtml`): Firefox 162 removed the legacy Privacy pane. The Hardened mode group is still registered through `config/privacy.mjs` (`0029`) and listed in the Privacy pane in `preferences.js` (`0033`).
+- Regenerated `0003`, `0032`, `0033`, `0036` and `0040` for upstream changes, and refreshed context in `0034` and `0041`. See the pull request for per-patch notes.
+
 # Mercury 161.0
 
 - Rebased onto [Firefox 161.0](https://www.firefox.com/en-US/firefox/161.0/releasenotes/) (`FIREFOX_161_0_RELEASE`).

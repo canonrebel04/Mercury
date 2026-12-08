@@ -123,10 +123,10 @@ index 04bfba35101b..bd5bbd465d50 100644
      private fun loadV2(region: RegionState, locale: Locale, distribution: String?): Bundle {
          val config = buildEnvironment(region, locale, distribution)
 diff --git a/mobile/android/app/geckoview-prefs.js b/mobile/android/app/geckoview-prefs.js
-index 3cf841dd1bdb..05bd11c6db01 100644
+index 3cf841dd1bdb..c42668f7a99b 100644
 --- a/mobile/android/app/geckoview-prefs.js
 +++ b/mobile/android/app/geckoview-prefs.js
-@@ -383,7 +383,207 @@ pref("xpinstall.signatures.required", true);
+@@ -383,7 +383,208 @@ pref("xpinstall.signatures.required", true);
  pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
  pref("xpinstall.whitelist.fileRequest", false);
  
@@ -159,7 +159,8 @@ index 3cf841dd1bdb..05bd11c6db01 100644
 +pref("gfx.webrender.svg-simple-clips", true);
 +pref("gfx.webrender.svg-mask-propagates-activity", true);
 +pref("gfx.webrender.svg-images.opacity", true);
-+pref("gfx.webrender.svg-filter-effects.also-convert-css-filters", true);
++pref("gfx.webrender.svg-filter-effects", false); // experimental WR SVG/CSS filter path drops painting of filtered hover elements (modrinth cards vanish)
++pref("gfx.webrender.svg-filter-effects.also-convert-css-filters", false);
 +pref("gfx.canvas.accelerated", true);
 +pref("gfx.canvas.accelerated.cache-items", 8192);
 +pref("gfx.canvas.accelerated.cache-size", 512);
@@ -339,10 +340,10 @@ index 3cf841dd1bdb..05bd11c6db01 100644
 +pref("network.predictor.enabled", true);
 +pref("network.predictor.enable-prefetch", true);
 diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
-index 09fbed05d1c1..88b92ad521f2 100644
+index 4e2a7445dcde..404c06817a54 100644
 --- a/mobile/android/fenix/app/build.gradle
 +++ b/mobile/android/fenix/app/build.gradle
-@@ -47,7 +47,7 @@ android {
+@@ -48,7 +48,7 @@ android {
              arg("room.schemaLocation", "$projectDir/schemas".toString())
          }
  
@@ -351,7 +352,7 @@ index 09fbed05d1c1..88b92ad521f2 100644
          minSdk config.minSdkVersion
          targetSdk config.targetSdkVersion
          versionCode 1
-@@ -110,7 +110,7 @@ android {
+@@ -111,7 +111,7 @@ android {
          debug {
              shrinkResources = false
              minifyEnabled = false
@@ -360,7 +361,7 @@ index 09fbed05d1c1..88b92ad521f2 100644
              resValue "bool", "IS_DEBUG", "true"
              pseudoLocalesEnabled = true
          }
-@@ -142,18 +142,10 @@ android {
+@@ -143,18 +143,10 @@ android {
          }
          release releaseTemplate >> {
              buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
@@ -382,7 +383,7 @@ index 09fbed05d1c1..88b92ad521f2 100644
              ])
          }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
-index dffadf46038e..c18ddcb3fd8a 100644
+index dd13cf15155a..6c55566f9709 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
 @@ -11,13 +11,13 @@ object FeatureFlags {
@@ -401,17 +402,14 @@ index dffadf46038e..c18ddcb3fd8a 100644
  
      /**
       * Disables the Onboarding feature for debug builds by default. Set this to `true` if you need to access the
-@@ -25,7 +25,9 @@ object FeatureFlags {
+@@ -25,5 +25,6 @@ object FeatureFlags {
       *
       * ⚠️ DO NOT MODIFY THIS FLAG IN PRODUCTION.
       */
 -    val onboardingFeatureEnabled = !Config.channel.isDebug
 +    // Mercury: disable first-run onboarding carousel (ToS/Sync/Marketing) by default.
 +    val onboardingFeatureEnabled = false
-+
- 
-     /** Enables haptic feedback during onboarding. */
-     val onboardingHapticsEnabled = Config.channel.isNightlyOrDebug
+ }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
 index c7a9683ae0cd..58d1baddae17 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
@@ -444,6 +442,26 @@ index c7a9683ae0cd..58d1baddae17 100644
          Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
  
          OutlinedButton(
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt
+index 619c67717e39..3787e4f97f9d 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt
+@@ -36,7 +36,8 @@ class DefaultBrowserMenuItemProvider(
+     private val items: MutableStateFlow<List<MenuItem>> =
+         MutableStateFlow(
+             listOfNotNull(
+-                when (settings.shouldShowMenuBanner && !settings.isDefaultBrowser) {
++                // Mercury: the "set as default browser" menu banner is never shown.
++                when (MERCURY_SHOW_DEFAULT_BROWSER_BANNER && settings.shouldShowMenuBanner && !settings.isDefaultBrowser) {
+                     true ->
+                         BannerMenuItem(
+                             title =
+@@ -71,3 +72,5 @@ class DefaultBrowserMenuItemProvider(
+         }
+     }
+ }
++
++private const val MERCURY_SHOW_DEFAULT_BROWSER_BANNER = false
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
 index e72e6b933cf3..4f8a7145e432 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
@@ -496,18 +514,18 @@ index e72e6b933cf3..4f8a7145e432 100644
      }
  
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-index f41f6dcd029d..d37f884a1ae7 100644
+index 6d425f1a1102..6cf1606c3ec9 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-@@ -137,6 +137,7 @@ import org.mozilla.fenix.nimbus.FxNimbus
- import org.mozilla.fenix.perf.StrictModeManager
+@@ -140,6 +140,7 @@ import org.mozilla.fenix.perf.StrictModeManager
+ import org.mozilla.fenix.pictureinpicture.PictureInPictureActivity
  import org.mozilla.fenix.settings.advanced.getSelectedLocale
  import org.mozilla.fenix.settings.downloads.DownloadLocationManager
 +import org.mozilla.fenix.settings.mercury.MercurySettingsFragment
  import org.mozilla.fenix.share.DefaultSentFromFirefoxManager
  import org.mozilla.fenix.share.DefaultSentFromStorage
  import org.mozilla.fenix.share.SaveToPDFMiddleware
-@@ -190,14 +191,18 @@ class Core(
+@@ -196,14 +197,18 @@ class Core(
                  dohDefaultProviderUrl = context.components.settings.dohDefaultProviderUrl,
                  dohExceptionsList = context.components.settings.dohExceptionsList.toList(),
                  globalPrivacyControlEnabled = context.components.settings.shouldEnableGlobalPrivacyControl,
@@ -528,7 +546,7 @@ index f41f6dcd029d..d37f884a1ae7 100644
                  fetchPriorityEnabled = true,
                  parallelMarkingEnabled = FxNimbus.features.javascript.value().parallelMarkingEnabled,
                  certificateTransparencyMode = FxNimbus.features.pki.value().certificateTransparencyMode,
-@@ -219,42 +224,19 @@ class Core(
+@@ -225,42 +230,19 @@ class Core(
                  useContentBlockingDatabase = true,
              )
  
@@ -660,7 +678,7 @@ index 7ec39a4f9b57..51c716668ded 100644
  
      companion object {
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt
-index 13c2c6cb512d..25a69a437e32 100644
+index 8e4d7330c51e..1594a46cde7f 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt
 @@ -40,6 +40,7 @@ import mozilla.components.service.fxa.store.SyncState
@@ -671,7 +689,7 @@ index 13c2c6cb512d..25a69a437e32 100644
  import org.mozilla.fenix.NavGraphDirections
  import org.mozilla.fenix.R
  import org.mozilla.fenix.components.menu.MenuAccessPoint
-@@ -69,18 +70,22 @@ class MozillaAccountMenuItemProvider(
+@@ -69,15 +70,20 @@ class MozillaAccountMenuItemProvider(
              )
              ?.let(::MenuItemIconDrawable)
              ?: MenuItemIconRes(iconsR.drawable.mozac_ic_avatar_warning_circle_fill_multicolor_24)
@@ -679,80 +697,35 @@ index 13c2c6cb512d..25a69a437e32 100644
 +        (context.applicationContext as? FenixApplication)?.components?.settings?.mercuryShowSyncUi == true
 +
      private val mutableItems: MutableStateFlow<List<MenuItem>>? =
--        if (target == MenuTarget.CustomizeMenu) {
-+        if (!showSyncUi || target == MenuTarget.CustomizeMenu) {
+-        if (target == MenuTarget.CustomizeMenu || target == MenuTarget.Preview) {
++        if (!showSyncUi || target == MenuTarget.CustomizeMenu || target == MenuTarget.Preview) {
              null
          } else {
              MutableStateFlow(listOf(syncStore.state.toMenuItem()))
          }
  
      override val itemsFlow: StateFlow<List<MenuItem>> =
--        mutableItems?.asStateFlow() ?: MutableStateFlow(listOf(DEFAULT_MENU_ITEM)).asStateFlow()
-+        mutableItems?.asStateFlow() ?:
-+            MutableStateFlow(if (showSyncUi) listOf(DEFAULT_MENU_ITEM) else emptyList()).asStateFlow()
+-        if (target == MenuTarget.CustomizeMenu) {
++        if (!showSyncUi) {
++            MutableStateFlow<List<MenuItem>>(emptyList()).asStateFlow()
++        } else if (target == MenuTarget.CustomizeMenu) {
+             MutableStateFlow(listOf(DEFAULT_MENU_ITEM)).asStateFlow()
+         } else if (target == MenuTarget.Preview) {
+             MutableStateFlow(
+@@ -97,7 +103,7 @@ class MozillaAccountMenuItemProvider(
+         }
  
      init {
--        if (target != MenuTarget.CustomizeMenu) {
+-        if (target != MenuTarget.CustomizeMenu && target != MenuTarget.Preview) {
 +        if (mutableItems != null) {
              scope.launch {
                  syncStore.stateFlow
                      .distinctUntilChangedBy { it.account to it.accountState }
-diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuDialogFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuDialogFragment.kt
-index cf262ac0142c..ed966774c495 100644
---- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuDialogFragment.kt
-+++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuDialogFragment.kt
-@@ -562,12 +562,13 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
-                                 extensionsMenuItemDescription = extensionsMenuItemDescription,
-                                 pendingExtensionUpdatesDescription = pendingExtensionUpdatesDescription,
-                                 scrollState = scrollState,
--                                showBanner = shouldShowMenuBanner && !defaultBrowser,
-+                                showBanner = false,
-                                 isDownloadHighlighted = isDownloadHighlighted,
-                                 webExtensionMenuCount = webExtensionsCount,
-                                 isAllWebExtensionsDisabled = isAllWebExtensionsDisabled,
--                                showIPProtection = components.ipProtection.store.state.isEligible,
-+                                showIPProtection = false,
-                                 showPasswords = settings.isAutofillSupported,
-+                                showMozillaAccount = settings.mercuryShowSyncUi,
-                                 ipProtectionMenuState = ipProtectionMenuState,
-                                 onMozillaAccountButtonClick = {
-                                     menuStore.dispatch(
-diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/compose/MainMenu.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/compose/MainMenu.kt
-index 7c21920b7090..c040a3c12bec 100644
---- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/compose/MainMenu.kt
-+++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/compose/MainMenu.kt
-@@ -151,6 +151,7 @@ fun MainMenu(
-     webExtensionMenuCount: Int,
-     showIPProtection: Boolean,
-     showPasswords: Boolean,
-+    showMozillaAccount: Boolean = false,
-     ipProtectionMenuState: IPProtectionMenuState,
-     onMoreMenuClick: () -> Unit,
-     onCustomizeReaderViewMenuClick: () -> Unit,
-@@ -322,11 +323,13 @@ fun MainMenu(
-         )
- 
-         MenuGroup {
--            MozillaAccountMenuItem(
--                account = account,
--                accountState = accountState,
--                onClick = onMozillaAccountButtonClick,
--            )
-+            if (showMozillaAccount) {
-+                MozillaAccountMenuItem(
-+                    account = account,
-+                    accountState = accountState,
-+                    onClick = onMozillaAccountButtonClick,
-+                )
-+            }
- 
-             if (accessPoint == MenuAccessPoint.Home) {
-                 MenuItem(
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt
-index c372cbd7dc2a..a354a86b4bb0 100644
+index 941ac1837e1c..49e67cd93695 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt
-@@ -101,17 +101,8 @@ interface MetricController {
+@@ -102,17 +102,8 @@ interface MetricController {
              isUsageTelemetryEnabled: () -> Boolean,
              settings: Settings,
          ): MetricController {
@@ -798,7 +771,7 @@ index 256b98f335f1..e4bc5af19aae 100644
 -fun Settings.crashReportOption(): CrashReportOption = CrashReportOption.fromLabel(crashReportChoice)
 +fun Settings.crashReportOption(): CrashReportOption = CrashReportOption.Never
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
-index 1edcf54eebad..fcc76558f11a 100644
+index 621f267833de..500824a97896 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
 @@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
@@ -817,7 +790,7 @@ index 1edcf54eebad..fcc76558f11a 100644
  import org.mozilla.geckoview.GeckoRuntime
  import org.mozilla.geckoview.GeckoRuntimeSettings
  
-@@ -109,17 +111,18 @@ object GeckoProvider {
+@@ -110,17 +112,18 @@ object GeckoProvider {
                  .experimentDelegate(NimbusExperimentDelegate())
                  .contentBlocking(
                      policy.toContentBlockingSetting(
@@ -842,7 +815,7 @@ index 1edcf54eebad..fcc76558f11a 100644
                          safeBrowsingRealTimeSimulationHitProbability = 5,
                          safeBrowsingRealTimeSimulationCacheTTLSec = 300,
                          safeBrowsingRealTimeSimulationNegativeCacheEnabled = false,
-@@ -128,7 +131,7 @@ object GeckoProvider {
+@@ -129,7 +132,7 @@ object GeckoProvider {
                  )
                  .consoleOutput(context.components.settings.enableGeckoLogs)
                  .debugLogging(Config.channel.isDebug || context.components.settings.enableGeckoLogs)
@@ -851,7 +824,7 @@ index 1edcf54eebad..fcc76558f11a 100644
                  .extensionsProcessEnabled(true)
                  .extensionsWebAPIEnabled(true)
                  .translationsOfferPopup(context.components.settings.offerTranslation)
-@@ -142,9 +145,8 @@ object GeckoProvider {
+@@ -143,9 +146,8 @@ object GeckoProvider {
                  .isolatedProcessEnabled(context.components.settings.isIsolatedProcessEnabled)
                  .appZygoteProcessEnabled(context.components.settings.isAppZygoteEnabled)
  
@@ -863,6 +836,26 @@ index 1edcf54eebad..fcc76558f11a 100644
  
          return builder.build()
      }
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt
+index 9534621b20aa..575a8c507d6e 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt
+@@ -115,7 +115,8 @@ class VpnMenuItemProvider(
+ 
+     /** IP protection is only offered to the users that are eligible for it. */
+     private fun IPProtectionState.ipProtectionMenuItem() =
+-        when (isEligible) {
++        // Mercury: the Mozilla VPN (IP protection) menu item is never shown.
++        when (MERCURY_SHOW_IP_PROTECTION_MENU_ITEM && isEligible) {
+             true ->
+                 when (target) {
+                     MenuTarget.CustomizeMenu -> DEFAULT_MENU_ITEM
+@@ -203,3 +204,5 @@ private val IPProtectionStatus.badgeState: MenuItemState
+             IPProtectionStatus.Disabled,
+             IPProtectionStatus.AuthRequired -> MenuItemState.DEFAULT
+         }
++
++private const val MERCURY_SHOW_IP_PROTECTION_MENU_ITEM = false
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/onboarding/FenixOnboarding.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/onboarding/FenixOnboarding.kt
 index 4f14995903fe..0b3dca31ef3b 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/onboarding/FenixOnboarding.kt
@@ -880,10 +873,10 @@ index 4f14995903fe..0b3dca31ef3b 100644
  
      /** Invokes [onCompleted] when the user completes onboarding, for as long as [lifecycleOwner] is alive. */
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
-index 27584e309412..ad2c555b7162 100644
+index 8e08d2fa860f..d2c228f27b1b 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
-@@ -367,6 +367,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
+@@ -377,6 +377,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
  
          val directions: NavDirections? =
              when (preference.key) {
@@ -894,7 +887,7 @@ index 27584e309412..ad2c555b7162 100644
                  /* Top level account preferences.
                  Note: Only ONE of these preferences is visible at a time. */
                  resources.getString(R.string.pref_key_sign_in) -> {
-@@ -740,9 +744,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
+@@ -750,9 +754,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
          val preferenceAmoCollectionOverride =
              findPreference<Preference>(getPreferenceKey(R.string.pref_key_override_amo_collection))
  
@@ -905,7 +898,7 @@ index 27584e309412..ad2c555b7162 100644
          preferenceAmoCollectionOverride?.apply {
              isVisible = show
              summary = settings.overrideAmoCollection.ifEmpty { null }
-@@ -879,7 +881,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
+@@ -889,7 +891,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
      internal fun setupEmailMaskPreference(settings: Settings, components: Components) {
          findPreference<Preference>(getPreferenceKey(R.string.pref_key_email_masks))?.let {
              it.isVisible =
@@ -915,7 +908,7 @@ index 27584e309412..ad2c555b7162 100644
                      components.relayEligibilityStore.state.eligibilityState is Eligible
          }
      }
-@@ -894,7 +897,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
+@@ -904,7 +907,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
      @VisibleForTesting
      internal fun setLinkSharingPreference() {
          with(requirePreference<Preference>(R.string.pref_key_link_sharing)) {
@@ -924,7 +917,7 @@ index 27584e309412..ad2c555b7162 100644
          }
      }
  
-@@ -913,8 +916,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
+@@ -923,8 +926,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
      @VisibleForTesting
      internal fun setupIPProtectionPreferences(ipProtectionStore: IPProtectionStore) {
          findPreference<IPProtectionPreference>(getPreferenceKey(R.string.pref_key_ip_protection_settings))?.apply {
@@ -1014,7 +1007,7 @@ index 1a9f9ca087a5..466d45dfbe90 100644
                  AboutItem.ExternalLink(LICENSING_INFO, ABOUT_LICENSE_URL),
                  getString(R.string.about_licensing_information),
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt
-index 77c4c2c5b9c5..553a523dc465 100644
+index 8aac7824ee1b..78931125830b 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt
 @@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
@@ -1023,11 +1016,22 @@ index 77c4c2c5b9c5..553a523dc465 100644
  import mozilla.components.service.fxa.manager.FxaAccountManager
 +import org.mozilla.fenix.FenixApplication
  import org.mozilla.fenix.R
+ import org.mozilla.fenix.ext.components
  import org.mozilla.fenix.settings.requirePreference
+@@ -71,15 +72,19 @@ class AccountUiView(
  
-@@ -64,9 +65,10 @@ class AccountUiView(
- 
-             preferenceFirefoxAccountAuthError.email = profile?.email
+             // Signed-out with the new account settings UI enabled.
+         } else if (context.components.settings.accountSettingsNewUi) {
+-            preferenceSignInPromo.isVisible = true
++            // Mercury: hide the Sign-In promo by default (opt-in via Settings > Mercury).
++            val showSyncUi =
++                (context.applicationContext as? FenixApplication)?.components?.settings?.mercuryShowSyncUi == true
++            preferenceSignInPromo.isVisible = showSyncUi
+             preferenceSignIn.isVisible = false
+             preferenceFirefoxAccount.isVisible = false
+             preferenceFirefoxAccountAuthError.isVisible = false
+-            accountPreferenceCategory.isVisible = true
++            accountPreferenceCategory.isVisible = showSyncUi
  
 -            // Signed-out.
 +            // Signed-out: hide Sign-In card by default in Mercury (opt-in via Settings > Mercury).
@@ -1035,9 +1039,9 @@ index 77c4c2c5b9c5..553a523dc465 100644
 -            preferenceSignIn.isVisible = true
 +            preferenceSignIn.isVisible =
 +                (context.applicationContext as? FenixApplication)?.components?.settings?.mercuryShowSyncUi == true
+             preferenceSignInPromo.isVisible = false
              preferenceFirefoxAccount.isVisible = false
              preferenceFirefoxAccountAuthError.isVisible = false
-             accountPreferenceCategory.isVisible = false
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesMiddleware.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesMiddleware.kt
 index 38ec545d1d7a..3693e23960ed 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesMiddleware.kt
@@ -1371,18 +1375,20 @@ index 6021a0eb0b4c..19ab9e8e475e 100644
      /**
       * This is the first time checking to see if we should show the prompt since starting the app OR the [ignore] flag
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt
-index 0bca85da9241..d9869d85b640 100644
+index a54a16281d32..556f07296a06 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt
-@@ -26,14 +26,7 @@ class DefaultPrivacyNoticeBannerRepository(
+@@ -33,16 +33,7 @@ class DefaultPrivacyNoticeBannerRepository(
      }
  
      override fun shouldShowPrivacyNoticeBanner(): Boolean {
+-        val now = currentTimeMillis()
 -        val termsOfUseTime =
 -            if (settings.isTermsOfUsePublishedDebugDateEnabled) {
--                currentTimeMillis()
+-                now
 -            } else {
--                TOU_TIME_IN_MILLIS
+-                // Grab the most recent ToU time, ignoring any future dates
+-                termsOfUsePublishedTimes.filter { it <= now }.maxOrNull() ?: return false
 -            }
 -        return settings.hasAcceptedTermsOfService &&
 -            settings.termsOfUseAcceptedTimeInMillis < termsOfUseTime &&
@@ -1408,10 +1414,10 @@ index 420b3698dfad..4f868d75f9a0 100644
      override fun userPostponedAndWithinCooldownPeriod(currentTimeMillis: Long): Boolean {
          val durationSinceLastPrompt = currentTimeMillis - settings.lastTermsOfUsePromptTimeInMillis
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
-index 5630e496ee3c..8981d423e7b7 100644
+index 945e1ad34f10..3c23b0748229 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
-@@ -169,14 +169,61 @@ class Settings(
+@@ -170,14 +170,61 @@ class Settings(
          /** DoH is disabled, corresponds to TRR_MODE_DISABLED (5) from GeckoView */
          private const val DOH_SETTINGS_OFF = 5
  
@@ -1474,7 +1480,7 @@ index 5630e496ee3c..8981d423e7b7 100644
  
      override val preferences: SharedPreferences = appContext.getSharedPreferences(FENIX_PREFERENCES, MODE_PRIVATE)
  
-@@ -200,7 +247,7 @@ class Settings(
+@@ -201,7 +248,7 @@ class Settings(
          lazyFeatureFlagBooleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_pocket_homescreen_recommendations),
              featureFlag = ContentRecommendationsFeatureHelper.isContentRecommendationsFeatureEnabled(appContext),
@@ -1483,7 +1489,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /** Indicates what simple toolbar shortcut key is currently selected. */
-@@ -255,7 +302,9 @@ class Settings(
+@@ -256,7 +303,9 @@ class Settings(
  
      /** Indicates whether or not the "Synced Tabs" section should be shown on the home screen. */
      val showSyncedTabs: Boolean
@@ -1494,7 +1500,7 @@ index 5630e496ee3c..8981d423e7b7 100644
  
      /** Indicates whether or not the "Collections" section should be shown on the home screen. */
      val collections: Boolean
-@@ -692,7 +741,7 @@ class Settings(
+@@ -703,7 +752,7 @@ class Settings(
      var crashReportChoice by
          stringPreference(
              appContext.getPreferenceKey(R.string.pref_key_crash_reporting_choice),
@@ -1503,7 +1509,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      val isRemoteDebuggingEnabled by
-@@ -701,17 +750,14 @@ class Settings(
+@@ -712,17 +761,14 @@ class Settings(
              default = false,
          )
  
@@ -1528,7 +1534,7 @@ index 5630e496ee3c..8981d423e7b7 100644
  
      var hasMadeMarketingTelemetrySelection by
          booleanPreference(
-@@ -719,10 +765,11 @@ class Settings(
+@@ -730,10 +776,11 @@ class Settings(
              default = false,
          )
  
@@ -1541,7 +1547,7 @@ index 5630e496ee3c..8981d423e7b7 100644
              persistDefaultIfNotExists = true,
          )
  
-@@ -763,11 +810,11 @@ class Settings(
+@@ -774,11 +821,11 @@ class Settings(
              default = { if (hasAcceptedTermsOfService) TOU_VERSION else 0 },
          )
  
@@ -1555,7 +1561,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /** Returns true if the nimbus flag for showing the terms of use drag handle is true. */
-@@ -830,18 +877,14 @@ class Settings(
+@@ -841,18 +888,14 @@ class Settings(
       * because this setting was added in early 2025 and we want to make sure that users who upgrade and had telemetry
       * disabled don't start sending the daily usage ping telemetry.
       */
@@ -1581,7 +1587,7 @@ index 5630e496ee3c..8981d423e7b7 100644
  
      /**
       * This lets us know if the user has disabled experimentation manually so that we know if we should re-enable
-@@ -861,7 +904,7 @@ class Settings(
+@@ -872,7 +915,7 @@ class Settings(
      var isRolloutsEnabled by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_rollouts),
@@ -1590,7 +1596,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /**
-@@ -1065,14 +1108,14 @@ class Settings(
+@@ -1076,14 +1119,14 @@ class Settings(
      var isLnaBlockingEnabled by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_blocking_enabled),
@@ -1607,7 +1613,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /**
-@@ -1084,7 +1127,7 @@ class Settings(
+@@ -1095,7 +1138,7 @@ class Settings(
      var isLnaFeatureEnabled by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_feature_enabled),
@@ -1616,7 +1622,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /** Indicates whether isolated content processes are enabled or not. */
-@@ -1299,7 +1342,7 @@ class Settings(
+@@ -1306,7 +1349,7 @@ class Settings(
      var shouldEnableGlobalPrivacyControl by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_privacy_enable_global_privacy_control),
@@ -1625,7 +1631,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /**
-@@ -1330,13 +1373,13 @@ class Settings(
+@@ -1337,13 +1380,13 @@ class Settings(
      val useStandardTrackingProtection by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_tracking_protection_standard_option),
@@ -1641,7 +1647,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      val useCustomTrackingProtection by
-@@ -1767,7 +1810,7 @@ class Settings(
+@@ -1761,7 +1804,7 @@ class Settings(
      val shouldShowSearchSuggestions by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_show_search_suggestions),
@@ -1650,7 +1656,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      val shouldAutocompleteInAwesomebar by
-@@ -1807,14 +1850,14 @@ class Settings(
+@@ -1801,14 +1844,14 @@ class Settings(
      internal var trendingSearchSuggestionsEnabled by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_show_trending_search_suggestions),
@@ -1667,7 +1673,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      var showSearchSuggestionsInPrivateOnboardingFinished by
-@@ -2397,7 +2440,7 @@ class Settings(
+@@ -2422,7 +2465,7 @@ class Settings(
      var showContileFeature by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_enable_contile),
@@ -1676,7 +1682,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /** Blocklist used to filter items from the home screen that have previously been removed. */
-@@ -2527,12 +2570,10 @@ class Settings(
+@@ -2552,12 +2595,10 @@ class Settings(
              default = { FxNimbus.features.migrateOnboardingState.value().enabled },
          )
  
@@ -1693,7 +1699,7 @@ index 5630e496ee3c..8981d423e7b7 100644
  
      var shouldUseMinimalBottomToolbarWhenEnteringText by
          booleanPreference(
-@@ -2806,10 +2847,11 @@ class Settings(
+@@ -2844,10 +2885,11 @@ class Settings(
          )
  
      /** Indicates whether Email Mask is enabled or not. */
@@ -1706,7 +1712,7 @@ index 5630e496ee3c..8981d423e7b7 100644
          )
  
      /**
-@@ -3166,44 +3208,35 @@ class Settings(
+@@ -3212,44 +3254,35 @@ class Settings(
              default = false,
          )
  
@@ -1760,10 +1766,10 @@ index 5630e496ee3c..8981d423e7b7 100644
  
      /** Stores a set of domains that are excluded from using DNS over HTTPS. */
 diff --git a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
-index 05473c29e524..01595a5b89ab 100644
+index cb3f6a41b631..03c8ae95b8aa 100644
 --- a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
 +++ b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
-@@ -607,6 +607,13 @@
+@@ -617,6 +617,13 @@
              android:id="@+id/action_settingsFragment_to_settingsSearchFragment"
              app:destination="@id/settingsSearchFragment"
              app:popUpTo="@id/settingsFragment" />
@@ -1777,7 +1783,7 @@ index 05473c29e524..01595a5b89ab 100644
          <action
              android:id="@+id/action_settingsFragment_to_dataChoicesFragment"
              app:destination="@id/dataChoicesFragment"
-@@ -953,6 +960,10 @@
+@@ -963,6 +970,10 @@
              app:argType="string"
              app:nullable="true" />
      </fragment>
@@ -2692,19 +2698,19 @@ index cacb3306c12c..268c73f0e37f 100644
 +  "data": []
  }
 diff --git a/mobile/android/fenix/app/src/main/res/values/preference_keys.xml b/mobile/android/fenix/app/src/main/res/values/preference_keys.xml
-index 2ad652092994..f39703cbd9c6 100644
+index b6d0cd332688..570cad48d972 100644
 --- a/mobile/android/fenix/app/src/main/res/values/preference_keys.xml
 +++ b/mobile/android/fenix/app/src/main/res/values/preference_keys.xml
-@@ -59,6 +59,7 @@
-     <string name="pref_key_about" translatable="false">pref_key_about</string>
+@@ -60,6 +60,7 @@
      <string name="pref_key_account" translatable="false">pref_key_account</string>
      <string name="pref_key_sign_in" translatable="false">pref_key_sign_in</string>
+     <string name="pref_key_sign_in_promo" translatable="false">pref_key_sign_in_promo</string>
 +    <string name="pref_key_mercury_settings" translatable="false">pref_key_mercury_settings</string>
      <string name="pref_key_account_auth_error" translatable="false">pref_key_account_auth_error</string>
      <string name="pref_key_sync_debug" translatable="false">pref_key_sync_debug</string>
      <string name="pref_key_override_fxa_server" translatable="false">pref_key_override_fxa_server</string>
 diff --git a/mobile/android/fenix/app/src/main/res/values/static_strings.xml b/mobile/android/fenix/app/src/main/res/values/static_strings.xml
-index 5cd4313e2eff..484926dbfd58 100644
+index cffaf2f5fb2d..f6f4e6b3a450 100644
 --- a/mobile/android/fenix/app/src/main/res/values/static_strings.xml
 +++ b/mobile/android/fenix/app/src/main/res/values/static_strings.xml
 @@ -4,8 +4,8 @@
@@ -2718,7 +2724,7 @@ index 5cd4313e2eff..484926dbfd58 100644
  
      <!-- Preference for developers -->
      <string name="preference_leakcanary" translatable="false">LeakCanary</string>
-@@ -455,7 +455,7 @@
+@@ -457,7 +457,7 @@
      <string name="customize_toggle_wrexham_widget" translatable="false">Wrexham Widget</string>
  
      <!--  Firefox brand name  -->
@@ -2728,7 +2734,7 @@ index 5cd4313e2eff..484926dbfd58 100644
      <!--  Proper name for the Wrexham wallpaper section title. As it is a brand name we do not want it translated.-->
      <string name="wallpaper_wrexham_title" translatable="false">Wrexham A.F.C.</string>
 diff --git a/mobile/android/fenix/app/src/main/res/xml/preferences.xml b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
-index 78e2c51e3c1c..904a9331b5ca 100644
+index b18591d19c3a..b6ee5c51472b 100644
 --- a/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 +++ b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 @@ -6,11 +6,18 @@
@@ -2750,7 +2756,7 @@ index 78e2c51e3c1c..904a9331b5ca 100644
          app:allowDividerBelow="false" />
  
      <androidx.preference.PreferenceCategory
-@@ -137,7 +144,7 @@
+@@ -143,7 +150,7 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_doh_settings"
              app:iconSpaceReserved="false"
@@ -2759,7 +2765,7 @@ index 78e2c51e3c1c..904a9331b5ca 100644
              android:title="@string/preference_doh_title" />
  
          <androidx.preference.Preference
-@@ -210,6 +217,7 @@
+@@ -216,6 +223,7 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_firefox_labs"
              app:iconSpaceReserved="false"
@@ -2767,7 +2773,7 @@ index 78e2c51e3c1c..904a9331b5ca 100644
              android:title="@string/firefox_labs_title" />
  
          <androidx.preference.SwitchPreferenceCompat
-@@ -221,6 +229,7 @@
+@@ -227,6 +235,7 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_remote_improvements"
              android:title="@string/preferences_remote_improvements"
@@ -2775,7 +2781,7 @@ index 78e2c51e3c1c..904a9331b5ca 100644
              app:iconSpaceReserved="false" />
  
          <androidx.preference.SwitchPreferenceCompat
-@@ -248,6 +257,7 @@
+@@ -254,6 +263,7 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_rate"
              app:iconSpaceReserved="false"
@@ -2794,3 +2800,25 @@ index c13e4d45252d..09f261e31a5f 100644
 -    <string name="app_name" translatable="false">Firefox</string>
 +    <string name="app_name" translatable="false">Mercury</string>
  </resources>
+diff --git a/mobile/android/fenix/app/src/release/AndroidManifest.xml b/mobile/android/fenix/app/src/release/AndroidManifest.xml
+index 2c5ce502d0..5e48aa9179 100644
+--- a/mobile/android/fenix/app/src/release/AndroidManifest.xml
++++ b/mobile/android/fenix/app/src/release/AndroidManifest.xml
+@@ -4,15 +4,10 @@
+    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+ 
+ <!--
+-  sharedUserId: This release type is meant to replace Firefox (Release channel) and therefore needs to inherit
+-                its sharedUserId for all eternity. Shipping an app update without sharedUserId can have
+-                fatal consequences. For example see:
+-                - https://issuetracker.google.com/issues/36924841
+-                - https://issuetracker.google.com/issues/36905922
++  Mercury: no sharedUserId. Mercury is a separate app and must not inherit
++  Firefox's shared user id (the release build type no longer defines the placeholder).
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
+-    android:sharedUserId="${sharedUserId}"
+-    android:sharedUserMaxSdkVersion="32"
+     tools:targetApi="33">
+ </manifest>
