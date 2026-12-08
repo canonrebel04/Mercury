@@ -49,8 +49,8 @@ printf "${bold}${GRE}Script to Rebase/Sync Mozilla repo.${c0}\n" &&
 printf "\n" &&
 printf "${YEL}Rebasing/Syncing with the mozilla-firefox/firefox git repository...${c0}\n" &&
 
-# Firefox release tag Mercury is based on (Firefox 162.0b5).
-MERCURY_BRANCH="FIREFOX_162_0b5_RELEASE"
+# Firefox release tag Mercury is based on (Firefox 162.0).
+MERCURY_BRANCH="FIREFOX_162_0_RELEASE"
 export MERCURY_BRANCH &&
 
 cd "${HG_SRC_DIR}" &&
