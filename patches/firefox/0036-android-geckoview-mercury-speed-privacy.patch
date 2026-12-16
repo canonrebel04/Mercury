@@ -123,10 +123,10 @@ index 04bfba3510..bd5bbd465d 100644
      private fun loadV2(region: RegionState, locale: Locale, distribution: String?): Bundle {
          val config = buildEnvironment(region, locale, distribution)
 diff --git a/mobile/android/app/geckoview-prefs.js b/mobile/android/app/geckoview-prefs.js
-index 3cf841dd1b..87f3b9d1ce 100644
+index 3cf841dd1b..6cfc2f3415 100644
 --- a/mobile/android/app/geckoview-prefs.js
 +++ b/mobile/android/app/geckoview-prefs.js
-@@ -383,7 +383,209 @@ pref("xpinstall.signatures.required", true);
+@@ -383,7 +383,213 @@ pref("xpinstall.signatures.required", true);
  pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
  pref("xpinstall.whitelist.fileRequest", false);
  
@@ -329,6 +329,10 @@ index 3cf841dd1b..87f3b9d1ce 100644
 +pref("mercury.hardened.enabled", false);
 +pref("mercury.security.level", "standard");
 +pref("mercury.security.jitAllowlist", "");
++// Comma-separated sites (e.g. "example.com") whose content process starts
++// with the JIT backend off; see patch 0043.
++pref("mercury.security.jitSiteAllow", "");
++pref("mercury.security.jitSiteDeny", "");
 +pref("mercury.performance.profile", "balanced");
 +pref("mercury.rfp.preserveSystemTheme", true);
 +pref("privacy.resistFingerprinting", false);

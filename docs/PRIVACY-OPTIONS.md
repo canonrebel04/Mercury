@@ -347,6 +347,16 @@ by default.
 - **Benefit:** none for privacy; this only reduces the attack surface.
 - **Rec:** SKIP as defaults. LibreWolf's per-site JIT toggle (default on)
   could come later as an OPT feature for high-risk users.
+- **Done (Dec 2026):** per-site JIT toggle, default on. Page Info >
+  Permissions > "Use the JavaScript JIT compiler". Block loads that site in a
+  content process started with the JIT backend off (upstream's `disableJit`
+  remote type, the same path as the `jit` enterprise policy). Allow turns the
+  JIT back on for that site while the Safer or Safest Security Level has it
+  off. The setting is per site (e.g. `example.com` covers `www.example.com`)
+  and applies on the next load or reload. On Android, set
+  `mercury.security.jitSiteDeny` in about:config (comma-separated sites).
+  Only blocked sites get slower; JIT-less processes can't be preallocated, so
+  opening a blocked site also costs one process launch.
 
 ### 15. Font visibility restriction
 `layout.css.font-visibility=1` (a single pref in Firefox 159; the default is
@@ -493,6 +503,5 @@ implemented):
 2. Done: Hardened mode with #2 (RFP, which includes #3's companion settings,
    #6, #15 and #16), #3, #7, #9, #19, #20, #21 and #25. #24 is documented
    instead (manual uBO lists).
-3. Not done, possible later patches: per-site WebGL prompt, per-site JIT
-   toggle and canvas prompt without RFP (from LibreWolf); push connect on
+3. Not done, possible later patches: per-site WebGL prompt and canvas prompt without RFP (from LibreWolf); push connect on
    demand (from Camoufox); #30 and #32.
