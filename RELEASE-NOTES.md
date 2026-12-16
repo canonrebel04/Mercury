@@ -1,3 +1,7 @@
+# Mercury 162.0.1 (unreleased)
+
+- Retargeted from Firefox 162.0 (`FIREFOX_162_0_RELEASE`, `e1faf9f526`) onto Firefox 162.0.1 (`FIREFOX_162_0_1_RELEASE`, `ce6adfe35a`). Upstream changed 527 files, mostly Android localization strings plus AI window, media/WebRTC, WebAuthn and test changes. Three of those files are also touched by Mercury patches (`modules/libpref/init/all.js`, Fenix `Settings.kt` and `preference_keys.xml`), but the changes do not overlap Mercury's hunks. All 40 patches in `patches/firefox/` and the 3 optional patches apply cleanly in order with no changes.
+
 # Mercury 162.0 (unreleased)
 
 - Retargeted from Firefox 162.0b5 (`FIREFOX_162_0b5_RELEASE`) onto the Firefox 162.0 release (`FIREFOX_162_0_RELEASE`, `e1faf9f526`). Firefox 162.0 differs from 162.0b5 in 7 files (session history validation in `docshell/`, version files, `CLOBBER`, `.arcconfig`), none of which Mercury's patches touch. All 40 patches in `patches/firefox/` and the 3 optional patches apply cleanly in order with no changes.
