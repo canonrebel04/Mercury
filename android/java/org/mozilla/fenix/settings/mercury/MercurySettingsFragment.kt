@@ -469,6 +469,7 @@ class MercurySettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                         "gfx.font_rendering.opentype_svg.enabled",
                         "webgl.disabled",
                         "gfx.downloadable_fonts.enabled",
+                        "layout.css.visited_links_enabled",
                     ),
                 )
                 engine.settings.webFontsEnabled = true
@@ -493,6 +494,7 @@ class MercurySettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                         "javascript.options.blinterp",
                         "webgl.disabled",
                         "gfx.downloadable_fonts.enabled",
+                        "layout.css.visited_links_enabled",
                     ),
                 )
                 engine.settings.webFontsEnabled = true
@@ -513,6 +515,7 @@ class MercurySettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                         SetBrowserPreference.setBoolPref("gfx.font_rendering.opentype_svg.enabled", false, Branch.USER),
                         SetBrowserPreference.setBoolPref("webgl.disabled", true, Branch.USER),
                         SetBrowserPreference.setBoolPref("gfx.downloadable_fonts.enabled", false, Branch.USER),
+                        SetBrowserPreference.setBoolPref("layout.css.visited_links_enabled", false, Branch.USER),
                     ),
                 )
                 engine.settings.webFontsEnabled = false

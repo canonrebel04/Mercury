@@ -123,10 +123,10 @@ index 04bfba3510..bd5bbd465d 100644
      private fun loadV2(region: RegionState, locale: Locale, distribution: String?): Bundle {
          val config = buildEnvironment(region, locale, distribution)
 diff --git a/mobile/android/app/geckoview-prefs.js b/mobile/android/app/geckoview-prefs.js
-index 3cf841dd1b..6cfc2f3415 100644
+index 3cf841dd1b..c99e8f3f83 100644
 --- a/mobile/android/app/geckoview-prefs.js
 +++ b/mobile/android/app/geckoview-prefs.js
-@@ -383,7 +383,213 @@ pref("xpinstall.signatures.required", true);
+@@ -383,7 +383,215 @@ pref("xpinstall.signatures.required", true);
  pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
  pref("xpinstall.whitelist.fileRequest", false);
  
@@ -226,7 +226,9 @@ index 3cf841dd1b..6cfc2f3415 100644
 +pref("privacy.trackingprotection.fingerprinting.enabled", true);
 +pref("privacy.annotate_channels.strict_list.enabled", true);
 +pref("privacy.trackingprotection.allow_list.convenience.enabled", false);
-+pref("privacy.donottrackheader.enabled", true);
++// DNT off (Firefox default; ignored by sites, adds a fingerprinting bit). GPC stays on.
++pref("privacy.donottrackheader.enabled", false);
++pref("privacy.antitracking.isolateContentScriptResources", true);
 +pref("privacy.globalprivacycontrol.enabled", true);
 +pref("privacy.fingerprintingProtection", true);
 +pref("privacy.fingerprintingProtection.pbmode", true);

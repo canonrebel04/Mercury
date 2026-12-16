@@ -190,7 +190,8 @@ export function restoreHardened(prefs) {
  * Tor-inspired Security Levels:
  * - "standard": Full SpiderMonkey JIT & WASM speed + all network/LNA/PQ/ECH/CRLite protections.
  * - "safer":    Disables Ion JIT, WASM, MathML, and SVG OpenType fonts (~80% less JIT/WASM attack surface).
- * - "safest":   Disables all JS JITs, WASM, MathML, SVG OpenType fonts, WebGL, and remote downloadable fonts.
+ * - "safest":   Disables all JS JITs, WASM, MathML, SVG OpenType fonts, WebGL, remote downloadable fonts,
+ *               and :visited link styling (blocks history sniffing).
  */
 export function applySecurityLevel(level, prefs) {
   const safeLevel =
@@ -207,6 +208,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.clear("gfx.font_rendering.opentype_svg.enabled");
     prefs.clear("webgl.disabled");
     prefs.clear("gfx.downloadable_fonts.enabled");
+    prefs.clear("layout.css.visited_links_enabled");
   } else if (safeLevel === "safer") {
     prefs.set("javascript.options.ion", false);
     prefs.clear("javascript.options.baselinejit");
@@ -218,6 +220,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.set("gfx.font_rendering.opentype_svg.enabled", false);
     prefs.clear("webgl.disabled");
     prefs.clear("gfx.downloadable_fonts.enabled");
+    prefs.clear("layout.css.visited_links_enabled");
   } else {
     prefs.set("javascript.options.ion", false);
     prefs.set("javascript.options.baselinejit", false);
@@ -229,6 +232,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.set("gfx.font_rendering.opentype_svg.enabled", false);
     prefs.set("webgl.disabled", true);
     prefs.set("gfx.downloadable_fonts.enabled", false);
+    prefs.set("layout.css.visited_links_enabled", false);
   }
 }
 

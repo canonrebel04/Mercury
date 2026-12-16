@@ -6,7 +6,8 @@
  - Disable all telemetry and reporting.
  - Remove all debugging constructs and enable hardening by default.
  - Enable backspace to go back, and GPU acceleration by default.
- - Enable [Do Not Track](https://allaboutdnt.com/) and [Global Privacy Control](https://globalprivacycontrol.org/#about).
+ - Enable [Global Privacy Control](https://globalprivacycontrol.org/#about). Do Not Track stays off (the Firefox default; sites ignore it and it adds a fingerprinting bit).
+ - Isolate extension content-script resources (`privacy.antitracking.isolateContentScriptResources`).
  - Disable Pocket, highlights, and suggested content on the new tab page.
  - Restore top bar to ~ESR78 state with home button and developer button.
  - Allow installing unsigned extensions.

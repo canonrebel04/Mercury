@@ -140,7 +140,8 @@ These are already done and aren't counted again below:
   default search engine (see [DEGOOGLE.md](DEGOOGLE.md)).
 - **No data collection.** Telemetry, studies, Nimbus, crash auto-submit,
   sponsored content and AI features are off.
-- **Privacy signals.** DNT and Global Privacy Control headers are sent.
+- **Privacy signals.** The Global Privacy Control header is sent. Do Not Track
+  is off (Firefox's default): sites ignore it and it adds a fingerprinting bit.
 - **No prefetching.** DNS prefetch, link prefetch (`network.prefetch-next`),
   the network predictor and `speculative-parallel-limit` (hover preconnects)
   are all off.
