@@ -1,5 +1,5 @@
 diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
-index cf1a2392c5..156a6acb7c 100644
+index cf1a2392c5..0ec81f4607 100644
 --- a/browser/app/profile/firefox.js
 +++ b/browser/app/profile/firefox.js
 @@ -153,9 +153,212 @@ pref("app.update.notifyDuringDownload", false);
@@ -858,7 +858,7 @@ index cf1a2392c5..156a6acb7c 100644
 +pref("network.trr.uri", "https://dns.adguard-dns.com/dns-query");
 +pref("network.trr.default_provider_uri", "https://dns.adguard-dns.com/dns-query");
 +pref("doh-rollout.uri", "https://dns.adguard-dns.com/dns-query");
-+pref("doh-rollout.provider-list", "[{\"UIName\":\"AdGuard DNS (Ad & Tracker Blocking)\",\"uri\":\"https://dns.adguard-dns.com/dns-query\",\"canonicalName\":\"adguard\"},{\"UIName\":\"Quad9 (Security Blocking)\",\"uri\":\"https://dns.quad9.net/dns-query\",\"canonicalName\":\"quad9\"},{\"UIName\":\"Mullvad DNS (Ad & Tracker Blocking)\",\"uri\":\"https://adblock.dns.mullvad.net/dns-query\",\"canonicalName\":\"mullvad\"},{\"UIName\":\"Cloudflare\",\"uri\":\"https://mozilla.cloudflare-dns.com/dns-query\",\"canonicalName\":\"cloudflare\"},{\"UIName\":\"NextDNS\",\"uri\":\"https://firefox.dns.nextdns.io/\",\"canonicalName\":\"nextdns\"}]");
++pref("doh-rollout.provider-list", "[{\"UIName\":\"AdGuard DNS (Ad & Tracker Blocking)\",\"uri\":\"https://dns.adguard-dns.com/dns-query\",\"canonicalName\":\"adguard\"},{\"UIName\":\"Quad9 (Security Blocking)\",\"uri\":\"https://dns.quad9.net/dns-query\",\"canonicalName\":\"quad9\"},{\"UIName\":\"Cloudflare\",\"uri\":\"https://mozilla.cloudflare-dns.com/dns-query\",\"canonicalName\":\"cloudflare\"},{\"UIName\":\"NextDNS\",\"uri\":\"https://firefox.dns.nextdns.io/\",\"canonicalName\":\"nextdns\"}]");
 +
 +// Bleeding-edge Gecko 160 security & network privacy (zero web breakage):
 +// - Post-Quantum WebRTC DTLS ML-KEM-768 + TLS NIST Level-5 ML-KEM-1024

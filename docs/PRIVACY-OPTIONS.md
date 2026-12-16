@@ -54,7 +54,7 @@ When it's on:
 | Delete cookies and site data (and the cache) when Mercury closes. History, form data and site settings are kept. Sites you add under "Manage Exceptions..." keep their cookies. | `privacy.sanitize.sanitizeOnShutdown`, `privacy.clearOnShutdown_v2.*` |
 | Tracking protection: Strict | `browser.contentblocking.category` |
 | HTTPS-Only mode | `dom.security.https_only_mode` |
-| DNS over HTTPS, "Increased protection" (falls back to normal DNS if DoH fails). Default provider Quad9 (`https://dns.quad9.net/dns-query`), never Google. If you already chose a provider or "Max protection", that choice is kept. To use another provider by default, set `mercury.hardened.doh.uri` (e.g. `https://dns.mullvad.net/dns-query`) or pick one in Settings > Privacy & Security > DNS over HTTPS. | `network.trr.mode=2`, `network.trr.uri`, `network.trr.custom_uri` |
+| DNS over HTTPS, "Increased protection" (falls back to normal DNS if DoH fails). Default provider Quad9 (`https://dns.quad9.net/dns-query`), never Google. If you already chose a provider or "Max protection", that choice is kept. To use another provider by default, set `mercury.hardened.doh.uri` (e.g. `https://dns.adguard-dns.com/dns-query`) or pick one in Settings > Privacy & Security > DNS over HTTPS. | `network.trr.mode=2`, `network.trr.uri`, `network.trr.custom_uri` |
 | No speculative connections from the address bar or bookmarks, and no DNS/link prefetching | `browser.urlbar.speculativeConnect.enabled`, `browser.places.speculativeConnect.enabled`, `network.http.speculative-parallel-limit=0`, `network.dns.disablePrefetch`, `network.prefetch-next`, `network.predictor.enabled` |
 | Internationalized domains shown as punycode (`xn--...`) | `network.IDN_show_punycode` |
 

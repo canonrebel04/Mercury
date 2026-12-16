@@ -103,7 +103,6 @@
     <string name="mercury_doh_provider_dialog_title">Select DNS-over-HTTPS Provider</string>
     <string name="mercury_doh_adguard">AdGuard DNS (Ad &amp; Tracker Blocking — Default)</string>
     <string name="mercury_doh_quad9">Quad9 (Malware &amp; Security Blocking)</string>
-    <string name="mercury_doh_mullvad">Mullvad DNS (Ad &amp; Tracker Blocking)</string>
     <string name="mercury_doh_cloudflare">Cloudflare</string>
     <string name="mercury_doh_nextdns">NextDNS</string>
     <string name="mercury_doh_off">Off (Use System DNS)</string>
@@ -111,7 +110,6 @@
     <string-array name="mercury_doh_provider_entries">
         <item>@string/mercury_doh_adguard</item>
         <item>@string/mercury_doh_quad9</item>
-        <item>@string/mercury_doh_mullvad</item>
         <item>@string/mercury_doh_cloudflare</item>
         <item>@string/mercury_doh_nextdns</item>
         <item>@string/mercury_doh_off</item>
@@ -119,7 +117,6 @@
     <string-array name="mercury_doh_provider_values">
         <item>https://dns.adguard-dns.com/dns-query</item>
         <item>https://dns.quad9.net/dns-query</item>
-        <item>https://adblock.dns.mullvad.net/dns-query</item>
         <item>https://mozilla.cloudflare-dns.com/dns-query</item>
         <item>https://firefox.dns.nextdns.io/</item>
         <item>off</item>

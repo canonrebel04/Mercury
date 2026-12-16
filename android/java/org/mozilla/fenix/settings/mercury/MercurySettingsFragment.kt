@@ -828,7 +828,6 @@ class MercurySettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
             setOf(
                 "https://dns.adguard-dns.com/dns-query",
                 "https://dns.quad9.net/dns-query",
-                "https://adblock.dns.mullvad.net/dns-query",
                 "https://mozilla.cloudflare-dns.com/dns-query",
                 "https://firefox.dns.nextdns.io/",
             )

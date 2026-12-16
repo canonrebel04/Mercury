@@ -521,7 +521,7 @@ index e72e6b933c..4f8a7145e4 100644
      }
  
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-index 6d425f1a11..5e84766107 100644
+index 6d425f1a11..d28c3a6a69 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 @@ -140,6 +140,7 @@ import org.mozilla.fenix.perf.StrictModeManager
@@ -532,7 +532,20 @@ index 6d425f1a11..5e84766107 100644
  import org.mozilla.fenix.share.DefaultSentFromFirefoxManager
  import org.mozilla.fenix.share.DefaultSentFromStorage
  import org.mozilla.fenix.share.SaveToPDFMiddleware
-@@ -196,14 +197,18 @@ class Core(
+@@ -153,6 +154,7 @@ import org.mozilla.fenix.tabgroups.middleware.TabGroupMiddleware
+ import org.mozilla.fenix.tabstray.repository.uistate.DefaultTabManagerUiStateRepository
+ import org.mozilla.fenix.telemetry.TelemetryMiddleware
+ import org.mozilla.fenix.translations.TranslationsEnabledSettings
++import org.mozilla.fenix.utils.Settings
+ import org.mozilla.fenix.utils.Settings.DeleteDownloadBehavior
+ import org.mozilla.fenix.utils.getUndoDelay
+ import org.mozilla.geckoview.GeckoRuntime
+@@ -192,18 +194,22 @@ class Core(
+                     ),
+                 httpsOnlyMode = context.components.settings.getHttpsOnlyMode(),
+                 dohSettingsMode = context.components.settings.getDohSettingsMode(),
+-                dohProviderUrl = context.components.settings.dohProviderUrl,
++                dohProviderUrl = migratedDohProviderUrl(context.components.settings),
                  dohDefaultProviderUrl = context.components.settings.dohDefaultProviderUrl,
                  dohExceptionsList = context.components.settings.dohExceptionsList.toList(),
                  globalPrivacyControlEnabled = context.components.settings.shouldEnableGlobalPrivacyControl,
@@ -553,7 +566,7 @@ index 6d425f1a11..5e84766107 100644
                  fetchPriorityEnabled = true,
                  parallelMarkingEnabled = FxNimbus.features.javascript.value().parallelMarkingEnabled,
                  certificateTransparencyMode = FxNimbus.features.pki.value().certificateTransparencyMode,
-@@ -225,42 +230,20 @@ class Core(
+@@ -225,42 +231,20 @@ class Core(
                  useContentBlockingDatabase = true,
              )
  
@@ -609,6 +622,24 @@ index 6d425f1a11..5e84766107 100644
  
          GeckoEngine(
                  context = context,
+@@ -846,3 +830,17 @@ internal fun applyBaselineFingerprintingProtectionFeature(
+     feature.enabled?.let { settings.baselineFingerprintingProtection = it }
+     feature.overrides?.let { settings.baselineFingerprintingProtectionOverrides = it }
+ }
++
++/**
++ * Mercury: Mullvad shut down its public DNS-over-HTTPS servers on 2026-11-02.
++ * A saved Mullvad URL would leave DoH broken, so switch it back to the default
++ * provider once.
++ */
++private fun migratedDohProviderUrl(settings: Settings): String {
++    val url = settings.dohProviderUrl
++    if (url.contains(".mullvad.net/")) {
++        settings.dohProviderUrl = settings.dohDefaultProviderUrl
++        return settings.dohDefaultProviderUrl
++    }
++    return url
++}
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/PlayStoreReviewPromptController.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/PlayStoreReviewPromptController.kt
 index 7ec39a4f9b..51c716668d 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/PlayStoreReviewPromptController.kt
@@ -1158,10 +1189,10 @@ index a7e5877bdc..7246f9d1ae 100644
  
          Spacer(modifier = Modifier.height(16.dp))
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt
-index 5d8cfdeda1..1930999cce 100644
+index 5d8cfdeda1..b6a1d98782 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt
-@@ -39,14 +39,31 @@ internal class DefaultDohSettingsProvider(
+@@ -39,14 +39,25 @@ internal class DefaultDohSettingsProvider(
          )
      }
  
@@ -1180,12 +1211,6 @@ index 5d8cfdeda1..1930999cce 100644
 +            name = "Quad9 (Security)",
 +            default = dohDefaultProviderUrl == quad9Uri,
 +        )
-+    private val mullvad =
-+        Provider.BuiltIn(
-+            url = mullvadUri,
-+            name = "Mullvad DNS (Ad & Tracker Blocking)",
-+            default = dohDefaultProviderUrl == mullvadUri,
-+        )
      private val cloudflare =
          Provider.BuiltIn(
              url = cloudflareUri,
@@ -1195,11 +1220,11 @@ index 5d8cfdeda1..1930999cce 100644
          )
      private val nextDns =
          Provider.BuiltIn(
-@@ -55,10 +72,11 @@ internal class DefaultDohSettingsProvider(
+@@ -55,10 +66,11 @@ internal class DefaultDohSettingsProvider(
              default = dohDefaultProviderUrl == nextDnsUri,
          )
      private val providerUrl = settings.dohProviderUrl
-+    private val builtInUris = setOf(adguardUri, quad9Uri, mullvadUri, cloudflareUri, nextDnsUri)
++    private val builtInUris = setOf(adguardUri, quad9Uri, cloudflareUri, nextDnsUri)
      private val custom =
          Provider.Custom(
              url =
@@ -1208,35 +1233,31 @@ index 5d8cfdeda1..1930999cce 100644
                      providerUrl
                  } else {
                      ""
-@@ -67,6 +85,9 @@ internal class DefaultDohSettingsProvider(
+@@ -67,6 +79,8 @@ internal class DefaultDohSettingsProvider(
  
      override fun getDefaultProviders(): List<Provider> =
          listOf(
 +            adguard,
 +            quad9,
-+            mullvad,
              cloudflare,
              nextDns,
              custom,
-@@ -90,6 +111,9 @@ internal class DefaultDohSettingsProvider(
+@@ -90,6 +104,8 @@ internal class DefaultDohSettingsProvider(
  
              else -> {
                  when (settings.dohProviderUrl) {
 +                    adguardUri -> adguard
 +                    quad9Uri -> quad9
-+                    mullvadUri -> mullvad
                      cloudflareUri -> cloudflare
                      nextDnsUri -> nextDns
                      "" -> getDefaultProviders().first()
-@@ -130,6 +154,12 @@ internal class DefaultDohSettingsProvider(
+@@ -130,6 +146,10 @@ internal class DefaultDohSettingsProvider(
      }
  
      companion object {
 +        @VisibleForTesting val adguardUri = "https://dns.adguard-dns.com/dns-query"
 +
 +        @VisibleForTesting val quad9Uri = "https://dns.quad9.net/dns-query"
-+
-+        @VisibleForTesting val mullvadUri = "https://adblock.dns.mullvad.net/dns-query"
 +
          @VisibleForTesting val cloudflareUri = "https://mozilla.cloudflare-dns.com/dns-query"
  

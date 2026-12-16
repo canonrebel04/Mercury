@@ -1,5 +1,5 @@
 diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/BrowserGlue.sys.mjs
-index e7eaaa60b5..2644ee6e7c 100644
+index e7eaaa60b5..dbd591d78e 100644
 --- a/browser/components/BrowserGlue.sys.mjs
 +++ b/browser/components/BrowserGlue.sys.mjs
 @@ -39,6 +39,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -14,7 +14,7 @@ index e7eaaa60b5..2644ee6e7c 100644
    MigrationUtils:
      "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
    NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
-@@ -433,6 +438,28 @@ BrowserGlue.prototype = {
+@@ -433,6 +438,40 @@ BrowserGlue.prototype = {
      // handle any UI migration
      this._migrateUI();
  
@@ -28,6 +28,18 @@ index e7eaaa60b5..2644ee6e7c 100644
 +      Services.prefs.prefHasUserValue("mercury.hardened.state")
 +    ) {
 +      lazy.MercuryHardened.sync();
++    }
++    // Mercury: Mullvad shut down its public DNS-over-HTTPS servers on
++    // 2026-11-02. Drop a saved Mullvad URL so DoH (especially "Max
++    // protection", which has no fallback) goes back to the default provider.
++    for (let pref of [
++      "network.trr.uri",
++      "network.trr.custom_uri",
++      "mercury.hardened.doh.uri",
++    ]) {
++      if (Services.prefs.getStringPref(pref, "").includes(".mullvad.net/")) {
++        Services.prefs.clearUserPref(pref);
++      }
 +    }
 +    // Mercury: per-site JIT toggle (Page Info > Permissions). Mirrors the
 +    // "mercury-jit" permission into the prefs the process selector reads.
@@ -43,7 +55,7 @@ index e7eaaa60b5..2644ee6e7c 100644
      if (!Services.prefs.prefHasUserValue(PREF_PDFJS_ISDEFAULT_CACHE_STATE)) {
        lazy.PdfJs.checkIsDefault(this._isNewProfile);
      }
-@@ -753,11 +780,29 @@ BrowserGlue.prototype = {
+@@ -753,11 +792,29 @@ BrowserGlue.prototype = {
  
      this._checkForOldBuildUpdates();
  
@@ -75,7 +87,7 @@ index e7eaaa60b5..2644ee6e7c 100644
      lazy.BrowserUtils.callModulesFromCategory(
        {
          categoryName: "browser-first-window-ready",
-@@ -827,7 +872,19 @@ BrowserGlue.prototype = {
+@@ -827,7 +884,19 @@ BrowserGlue.prototype = {
      }
      this._windowsWereRestored = true;
  
@@ -96,7 +108,7 @@ index e7eaaa60b5..2644ee6e7c 100644
      lazy.BrowserUsageTelemetry.init();
      lazy.SearchSERPTelemetry.init();
  
-@@ -1104,6 +1161,15 @@ BrowserGlue.prototype = {
+@@ -1104,6 +1173,15 @@ BrowserGlue.prototype = {
  
        {
          name: "ASRouterNewTabHook.createInstance",
@@ -112,7 +124,7 @@ index e7eaaa60b5..2644ee6e7c 100644
          task: () => {
            lazy.ASRouterNewTabHook.createInstance(lazy.ASRouterDefaultConfig());
          },
-@@ -1148,6 +1214,10 @@ BrowserGlue.prototype = {
+@@ -1148,6 +1226,10 @@ BrowserGlue.prototype = {
        // Schedule a sync (if enabled) after we've loaded
        {
          name: "WeaveService",
@@ -123,7 +135,7 @@ index e7eaaa60b5..2644ee6e7c 100644
          task: async () => {
            if (lazy.WeaveService.enabled) {
              await lazy.WeaveService.whenLoaded();
-@@ -1202,6 +1272,15 @@ BrowserGlue.prototype = {
+@@ -1202,6 +1284,15 @@ BrowserGlue.prototype = {
          task: () => Services.sysinfo.diskInfo,
        },
  

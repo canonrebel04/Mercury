@@ -199,12 +199,12 @@ test("user changes made while on are kept when turning off", () => {
   MercuryHardened.sync();
   prefs._user.set("dom.security.https_only_mode", false); // user turned HTTPS-Only off
   prefs._user.set("browser.contentblocking.category", "custom"); // user customised ETP
-  prefs._user.set("network.trr.uri", "https://dns.mullvad.net/dns-query"); // picked a provider
+  prefs._user.set("network.trr.uri", "https://doh.example.net/dns-query"); // picked a provider
   prefs._user.set("mercury.hardened.enabled", false);
   MercuryHardened.sync();
   assert.equal(prefs._user.get("dom.security.https_only_mode"), false);
   assert.equal(prefs._user.get("browser.contentblocking.category"), "custom");
-  assert.equal(prefs._user.get("network.trr.uri"), "https://dns.mullvad.net/dns-query");
+  assert.equal(prefs._user.get("network.trr.uri"), "https://doh.example.net/dns-query");
   assert.equal(value(prefs, "privacy.resistFingerprinting"), false);
   assert.ok(!prefs._user.has("privacy.resistFingerprinting"));
   assert.ok(!prefs._user.has("mercury.hardened.state"));
@@ -240,18 +240,18 @@ test("a pref the user already had at the hardened value is not touched", () => {
 });
 
 test("DoH: keeps a provider the user chose and never downgrades Max protection", () => {
-  const prefs = setup({ "network.trr.mode": 3, "network.trr.uri": "https://dns.mullvad.net/dns-query" });
+  const prefs = setup({ "network.trr.mode": 3, "network.trr.uri": "https://doh.example.net/dns-query" });
   prefs._user.set("mercury.hardened.enabled", true);
   MercuryHardened.sync();
   assert.equal(prefs._user.get("network.trr.mode"), 3);
-  assert.equal(prefs._user.get("network.trr.uri"), "https://dns.mullvad.net/dns-query");
+  assert.equal(prefs._user.get("network.trr.uri"), "https://doh.example.net/dns-query");
 });
 
 test("DoH: provider comes from mercury.hardened.doh.uri", () => {
-  const prefs = setup({ "mercury.hardened.doh.uri": "https://dns.mullvad.net/dns-query" });
+  const prefs = setup({ "mercury.hardened.doh.uri": "https://doh.example.net/dns-query" });
   prefs._user.set("mercury.hardened.enabled", true);
   MercuryHardened.sync();
-  assert.equal(prefs._user.get("network.trr.uri"), "https://dns.mullvad.net/dns-query");
+  assert.equal(prefs._user.get("network.trr.uri"), "https://doh.example.net/dns-query");
   assert.ok(!Object.values(HARDENED).some(v => String(v).includes("google")));
 });
 

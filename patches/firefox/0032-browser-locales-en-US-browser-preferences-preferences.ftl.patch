@@ -1,5 +1,5 @@
 diff --git a/browser/locales/en-US/browser/preferences/preferences.ftl b/browser/locales/en-US/browser/preferences/preferences.ftl
-index 7556518dda4d..c38ca8d3821e 100644
+index 7556518dda..50f1b34bd1 100644
 --- a/browser/locales/en-US/browser/preferences/preferences.ftl
 +++ b/browser/locales/en-US/browser/preferences/preferences.ftl
 @@ -6,6 +6,16 @@ global-privacy-control-description =
@@ -19,7 +19,7 @@ index 7556518dda4d..c38ca8d3821e 100644
  do-not-track-removal3 =
      .message = We no longer support the “Do Not Track” feature.
  
-@@ -2507,3 +2517,251 @@ referrals-section-header2 =
+@@ -2507,3 +2517,249 @@ referrals-section-header2 =
  # use the browser. "Share" here means recommending or referring the browser
  referrals-link2 =
    .label = Share { -brand-product-name }
@@ -176,8 +176,6 @@ index 7556518dda4d..c38ca8d3821e 100644
 +  .label = AdGuard DNS — Ad & Tracker Blocking (default)
 +mercury-doh-quad9 =
 +  .label = Quad9 — Security & Malware Blocking
-+mercury-doh-mullvad =
-+  .label = Mullvad DNS — Ad & Tracker Blocking
 +mercury-doh-cloudflare =
 +  .label = Cloudflare
 +mercury-doh-nextdns =
