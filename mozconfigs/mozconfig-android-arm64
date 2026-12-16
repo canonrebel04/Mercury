@@ -154,4 +154,17 @@ else
     unset _mercury_cc _mercury_cc_maj _mercury_rs_maj _mercury_llvm_match _mercury_pgo_mode _mercury_lto
 fi
 
+# Extra memory-safety hardening (Dec 2026). NEEDS BENCHMARKING before a
+# release: run Speedometer 3 / JetStream 2 against a build without these.
+# - STL hardening: bounds checks in std containers (_GLIBCXX_ASSERTIONS with
+#   libstdc++, _LIBCPP_HARDENING_MODE_EXTENSIVE with libc++). Expected cost is
+#   about 0-2%.
+# - Zero-init of uninitialized stack variables (kills info leaks and
+#   uninitialized-use bugs). Expected cost is about 0-1%; Firefox debug builds
+#   already use =pattern.
+# To compare, comment out these three lines.
+ac_add_options --enable-stl-hardening
+export CFLAGS="${CFLAGS} -ftrivial-auto-var-init=zero"
+export CXXFLAGS="${CXXFLAGS} -ftrivial-auto-var-init=zero"
+
 export VERBOSE=1
