@@ -1416,7 +1416,7 @@ index 420b3698df..4f868d75f9 100644
      override fun userPostponedAndWithinCooldownPeriod(currentTimeMillis: Long): Boolean {
          val durationSinceLastPrompt = currentTimeMillis - settings.lastTermsOfUsePromptTimeInMillis
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
-index 9190824a66..8a79c26230 100644
+index 9190824a66..e9cb2c6af3 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 @@ -170,14 +170,61 @@ class Settings(
@@ -1615,7 +1615,7 @@ index 9190824a66..8a79c26230 100644
          )
  
      /**
-@@ -1095,7 +1138,7 @@ class Settings(
+@@ -1095,14 +1138,16 @@ class Settings(
      var isLnaFeatureEnabled by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_feature_enabled),
@@ -1624,7 +1624,17 @@ index 9190824a66..8a79c26230 100644
          )
  
      /** Indicates whether isolated content processes are enabled or not. */
-@@ -1306,7 +1349,7 @@ class Settings(
+     var isIsolatedProcessEnabled by
+         booleanPreference(
+             key = appContext.getPreferenceKey(R.string.pref_key_enable_isolated_process),
+-            default = { FxNimbus.features.isolatedContentProcesses.value().enabled },
++            // Mercury: run web content in android:isolatedProcess services by default
++            // (no app permissions, separate UID). Upstream keeps this behind Nimbus.
++            default = { true },
+         )
+ 
+     /** Indicates whether app Zygote preloading using isolated content processes are enabled or not. */
+@@ -1306,7 +1351,7 @@ class Settings(
      var shouldEnableGlobalPrivacyControl by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_privacy_enable_global_privacy_control),
@@ -1633,7 +1643,7 @@ index 9190824a66..8a79c26230 100644
          )
  
      /**
-@@ -1337,13 +1380,13 @@ class Settings(
+@@ -1337,13 +1382,13 @@ class Settings(
      val useStandardTrackingProtection by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_tracking_protection_standard_option),
@@ -1649,7 +1659,7 @@ index 9190824a66..8a79c26230 100644
          )
  
      val useCustomTrackingProtection by
-@@ -1761,7 +1804,7 @@ class Settings(
+@@ -1761,7 +1806,7 @@ class Settings(
      val shouldShowSearchSuggestions by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_show_search_suggestions),
@@ -1658,7 +1668,7 @@ index 9190824a66..8a79c26230 100644
          )
  
      val shouldAutocompleteInAwesomebar by
-@@ -1801,14 +1844,14 @@ class Settings(
+@@ -1801,14 +1846,14 @@ class Settings(
      internal var trendingSearchSuggestionsEnabled by
          booleanPreference(
              appContext.getPreferenceKey(R.string.pref_key_show_trending_search_suggestions),
@@ -1675,7 +1685,7 @@ index 9190824a66..8a79c26230 100644
          )
  
      var showSearchSuggestionsInPrivateOnboardingFinished by
-@@ -2422,7 +2465,7 @@ class Settings(
+@@ -2422,7 +2467,7 @@ class Settings(
      var showContileFeature by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_enable_contile),
@@ -1684,7 +1694,7 @@ index 9190824a66..8a79c26230 100644
          )
  
      /** Blocklist used to filter items from the home screen that have previously been removed. */
-@@ -2552,12 +2595,10 @@ class Settings(
+@@ -2552,12 +2597,10 @@ class Settings(
              default = { FxNimbus.features.migrateOnboardingState.value().enabled },
          )
  
@@ -1701,7 +1711,7 @@ index 9190824a66..8a79c26230 100644
  
      var shouldUseMinimalBottomToolbarWhenEnteringText by
          booleanPreference(
-@@ -2844,10 +2885,11 @@ class Settings(
+@@ -2844,10 +2887,11 @@ class Settings(
          )
  
      /** Indicates whether Email Mask is enabled or not. */
@@ -1714,7 +1724,7 @@ index 9190824a66..8a79c26230 100644
          )
  
      /**
-@@ -3212,44 +3254,35 @@ class Settings(
+@@ -3212,44 +3256,35 @@ class Settings(
              default = false,
          )
  
