@@ -13,10 +13,10 @@ the end), and `policies/policies.json`.
 | Default search engine | DuckDuckGo in every region, in normal and private windows (patch 0026). Search suggestions follow the default engine (`ac.duckduckgo.com`). |
 | Google search-shortcut tiles on the new tab | `improvesearch.topSiteSearchShortcuts` off. |
 | Google Lens ("Search image with Google Lens") | `browser.search.visualSearch.featureGate` off. The Google engine that provided it is gone too. |
-| Safe Browsing `google`, `google4` and `google5` providers | Removed from `all.js` (patch 0027), along with every `safebrowsing.google.com` / `safebrowsing.googleapis.com` / `developers.google.com` URL and the `goog-*` lists. Malware/phishing/download checks are off. |
+| Safe Browsing legacy `google` and `google4` providers | Removed from `all.js` (patch 0027). Only the V5 provider is kept (see "Kept, and why"). Download checks and the download/Global Cache lists stay off. |
 | Download reputation (`sb-ssl.google.com`) | URL blanked, remote checks off. |
 | Network geolocation (`www.googleapis.com/geolocation`) | Empty by default (patch 0027 and `firefox.js`). OS location services are still used where they exist. |
-| Google API keys | None are built in (`mozconfigs/ga` was deleted). |
+| Google API keys | None are built in (`mozconfigs/ga` was deleted). You can add your own Safe Browsing key at build time with `MERCURY_SAFEBROWSING_KEYFILE`. |
 | Widevine version lookups on Google's Chromium update service (`update.googleapis.com`) | `allow-chromium-update` is false and `chromium-update-url` is empty. |
 | Widevine download while DRM is off | DRM is off by default. Patch 0028 skips the plugin update check entirely unless a plugin is turned on (see the Widevine section). |
 | youtube.com in the default top sites | Removed from Mercury's list and the `DefaultSites` patch. `browser.topsites.useRemoteSetting=false`, so Mozilla's remote list (which has YouTube) isn't used. |
@@ -36,6 +36,7 @@ back. Patch 0026 is what actually drops them from the config.
 
 | Touchpoint | Why it stays |
 |---|---|
+| Safe Browsing V5 (`google5`) malware and phishing lists | Turned back on for security. The browser checks pages against hash prefixes stored locally; it sends a hash prefix to `safebrowsing.googleapis.com` only when a page matches a local prefix, plus periodic list updates. Real-time lookups, download reputation, and the download/Global Cache lists stay off. Without a build-time API key (`MERCURY_SAFEBROWSING_KEYFILE`, see the mozconfigs), Firefox clears the update and gethash URLs, so nothing contacts Google. To turn it off, set `browser.safebrowsing.malware.enabled` and `browser.safebrowsing.phishing.enabled` to `false`. |
 | `google-trackwhite-digest256` in the tracking-protection allowlists | It's part of Mozilla's own entity allowlist, served by Mozilla's shavar servers (provider "mozilla"), not by Google. It stops tracking protection from breaking Google's own sites (for example, Google's resources on YouTube) for people who choose to use them. Removing it wouldn't cut any request to Google, but it would break those sites. |
 | `accounts.google.com/o/oauth2/` (and `datastudio.google.com`) in `privacy.restrict3rdpartystorage.partitionedHosts` | This is a site-compatibility fix that gives those frames partitioned (isolated) storage instead of blocking them. Without it, "Sign in with Google" breaks for people who want to use it. It makes no requests on its own and doesn't weaken privacy. |
 | Gemini in the AI chatbot provider list | The user picks a chatbot provider in Settings. Nothing is preselected and nothing loads while AI is off. To hide it, set `browser.ml.chat.providers` to `claude,chatgpt,huggingchat,lechat`. |

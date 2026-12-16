@@ -86,15 +86,58 @@ applyPatch () {
 	fi
 }
 
+# Returns 0 if the whole Mercury patch series is already applied to the tree.
+# Checking each patch on its own with `git apply --reverse --check` is not
+# enough: when a later patch edits lines next to an earlier one (0044 builds on
+# 0037 in dom/canvas/DrawTargetWebgl.*), the earlier patch no longer
+# reverse-applies by itself and a re-run would stop with a false error. So
+# reverse the whole series, newest first, in a throwaway git index seeded with
+# the touched files from the working tree. The working tree is not modified.
+# Takes a few seconds.
+seriesApplied () {
+	local -a series=("$@")
+	local -a reversed=()
+	local i
+	for (( i=${#series[@]}-1; i>=0; i-- )); do reversed+=("${series[i]}"); done
+	(
+		cd "${HG_SRC_DIR}" || exit 1
+		git rev-parse --git-dir >/dev/null 2>&1 || exit 1
+		tmp_index="$(mktemp "${TMPDIR:-/tmp}/mercury-index.XXXXXX")" || exit 1
+		rm -f "${tmp_index}"
+		trap 'rm -f "${tmp_index}"' EXIT
+		export GIT_INDEX_FILE="${tmp_index}"
+		mapfile -t paths < <(git apply --numstat "${series[@]}" 2>/dev/null | cut -f3 | sort -u)
+		[ "${#paths[@]}" -gt 0 ] || exit 1
+		# Only the touched paths go into the index: present files from the
+		# working tree, missing ones (deleted by a patch) from HEAD.
+		present=() missing=()
+		for f in "${paths[@]}"; do
+			if [ -e "${f}" ]; then present+=("${f}"); else missing+=("${f}"); fi
+		done
+		[ "${#present[@]}" -eq 0 ] || git add -f -- "${present[@]}" 2>/dev/null || exit 1
+		if [ "${#missing[@]}" -gt 0 ]; then
+			git ls-tree HEAD -- "${missing[@]}" | git update-index --index-info || exit 1
+		fi
+		for p in "${reversed[@]}"; do
+			git apply --cached --reverse "${p}" 2>/dev/null || exit 1
+		done
+	)
+}
+
 MERCURY_SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${MERCURY_SRC_DIR}" || exit 1
 
 # Mercury's changes to upstream Firefox files are kept as small patches, so
 # that newer upstream code (including security fixes) is never overwritten.
 if [ "${MERCURY_RELEASE_PATCHES_APPLIED:-0}" != 1 ]; then
-	for p in "${MERCURY_SRC_DIR}"/patches/firefox/*.patch; do
-		applyPatch "${p}" || exit 1
-	done
+	MERCURY_PATCHES=("${MERCURY_SRC_DIR}"/patches/firefox/*.patch)
+	if seriesApplied "${MERCURY_PATCHES[@]}"; then
+		printf "${YEL}All ${#MERCURY_PATCHES[@]} Mercury patches are already applied, skipping${c0}\n"
+	else
+		for p in "${MERCURY_PATCHES[@]}"; do
+			applyPatch "${p}" || exit 1
+		done
+	fi
 fi
 
 # Mercury-only files (branding, icons, policies, etc.) are copied as-is.
@@ -208,6 +251,7 @@ copyWinCrossAVX2 () {
 	printf "${GRE}Copying Windows AVX2 (Cross Compile) mozconfig${c0}\n" &&
 	printf "\n" &&
 	applyPatch "${MERCURY_SRC_DIR}/patches/optional/ffp-contract-fast.patch" &&
+	applyPatch "${MERCURY_SRC_DIR}/patches/optional/win-cross-midl-clang-cl.patch" &&
 	cp -v ./mozconfigs/mozconfig-win-avx2-cross "${HG_SRC_DIR}/mozconfig"
 }
 case $1 in

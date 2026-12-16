@@ -1,8 +1,41 @@
+diff --git a/browser/locales/en-US/chrome/browser/sitePermissions.properties b/browser/locales/en-US/chrome/browser/sitePermissions.properties
+index e8299674ee..443d3d3086 100644
+--- a/browser/locales/en-US/chrome/browser/sitePermissions.properties
++++ b/browser/locales/en-US/chrome/browser/sitePermissions.properties
+@@ -73,3 +73,7 @@ permission.open-protocol-handler.label = Open applications
+ # LOCALIZATION NOTE (permission.register-protocol-handler.label):
+ # Whether the site may ask to open app links for you, like email (mailto:) links.
+ permission.register-protocol-handler.label = Ask to open app links
++# LOCALIZATION NOTE (permission.mercury-jit.label):
++# Mercury: whether the site's JavaScript may use the JIT compiler (faster, but
++# a common exploit target). Takes effect when the page is reloaded.
++permission.mercury-jit.label = Use the JavaScript JIT compiler
+diff --git a/browser/modules/SitePermissions.sys.mjs b/browser/modules/SitePermissions.sys.mjs
+index 7b16ea212a..2b6146c645 100644
+--- a/browser/modules/SitePermissions.sys.mjs
++++ b/browser/modules/SitePermissions.sys.mjs
+@@ -1118,6 +1118,16 @@ let gPermissions = {
+ 
+     "3rdPartyStorage": {},
+     "3rdPartyFrameStorage": {},
++
++    // Mercury: per-site JavaScript JIT. BLOCK loads the site in a content
++    // process without the JIT backend; ALLOW re-enables the JIT for the site
++    // while a Security Level has it off. Mirrored into
++    // mercury.security.jitSiteDeny / jitSiteAllow by BrowserGlue, keyed by
++    // site, so takes effect on the next load of the site.
++    "mercury-jit": {
++      exactHostMatch: false,
++      states: [SitePermissions.ALLOW, SitePermissions.BLOCK],
++    },
+   },
+ };
+ 
 diff --git a/dom/ipc/ContentChild.cpp b/dom/ipc/ContentChild.cpp
-index 379bb10..78d968e 100644
+index 5a9dddcc05..2ffc170813 100644
 --- a/dom/ipc/ContentChild.cpp
 +++ b/dom/ipc/ContentChild.cpp
-@@ -215,6 +215,7 @@
+@@ -217,6 +217,7 @@
  #include "nsIScriptSecurityManager.h"
  #include "nsJSEnvironment.h"
  #include "nsJSUtils.h"
@@ -10,7 +43,7 @@ index 379bb10..78d968e 100644
  #include "nsMemoryInfoDumper.h"
  #include "nsNetUtil.h"
  #include "nsServiceManagerUtils.h"
-@@ -2770,6 +2771,10 @@ mozilla::ipc::IPCResult ContentChild::RecvSetRemoteType(
+@@ -2771,6 +2772,10 @@ mozilla::ipc::IPCResult ContentChild::RecvSetRemoteType(
      SetProcessName("Web Content"_ns, nullptr, &aProfile);
    }
  
@@ -21,11 +54,118 @@ index 379bb10..78d968e 100644
    // Turn off Spectre mitigations in isolated web content processes.
    if (StaticPrefs::javascript_options_spectre_disable_for_isolated_content() &&
        StaticPrefs::browser_opaqueResponseBlocking() &&
+diff --git a/dom/ipc/ProcessIsolation.cpp b/dom/ipc/ProcessIsolation.cpp
+index b5ba80ff4a..338291694a 100644
+--- a/dom/ipc/ProcessIsolation.cpp
++++ b/dom/ipc/ProcessIsolation.cpp
+@@ -41,6 +41,7 @@
+ #include "nsIProtocolHandler.h"
+ #include "nsIXULRuntime.h"
+ #include "nsNetUtil.h"
++#include "nsReadableUtils.h"
+ #include "nsSHistory.h"
+ #include "nsServiceManagerUtils.h"
+ #include "nsURLHelper.h"
+@@ -121,16 +122,68 @@ struct CommaSeparatedPref {
+ CommaSeparatedPref sSeparatedMozillaDomains{
+     "browser.tabs.remote.separatedMozillaDomains"_ns};
+ 
++// Mercury: per-site JIT toggle. Normalizes one entry of a comma-separated
++// site list ("example.com", "https://example.com/", "http://host:8080") to
++// the form nsIURI::GetPrePath() returns for a site origin.
++static bool MercuryNormalizeJitSiteEntry(const nsACString& aEntry,
++                                         nsACString& aOut) {
++  nsAutoCString entry(aEntry);
++  entry.Trim(" \t\r\n");
++  if (entry.IsEmpty()) {
++    return false;
++  }
++  ToLowerCase(entry);
++  if (entry.Find("://"_ns) == kNotFound) {
++    entry.Insert("https://", 0);
++  }
++  if (entry.Last() == '/') {
++    entry.Truncate(entry.Length() - 1);
++  }
++  if (StringBeginsWith(entry, "https://"_ns) &&
++      StringEndsWith(entry, ":443"_ns)) {
++    entry.Truncate(entry.Length() - 4);
++  } else if (StringBeginsWith(entry, "http://"_ns) &&
++             StringEndsWith(entry, ":80"_ns)) {
++    entry.Truncate(entry.Length() - 3);
++  }
++  aOut.Assign(entry);
++  return true;
++}
++
++// Mercury: true if the top-level site is listed in mercury.security.jitSiteDeny
++// (kept in sync with the "mercury-jit" site permission by BrowserGlue). Such
++// sites load in a content process started with the JIT backend disabled, the
++// same mechanism as the upstream "jit" enterprise policy. The list is empty by
++// default, so this costs one pref read per process selection.
++static bool MercuryIsJitDeniedForSite(nsIURI* aTopSiteOriginURI) {
++  if (!aTopSiteOriginURI || !(aTopSiteOriginURI->SchemeIs("https") ||
++                              aTopSiteOriginURI->SchemeIs("http"))) {
++    return false;
++  }
++  nsAutoCString denyList;
++  if (NS_FAILED(Preferences::GetCString("mercury.security.jitSiteDeny",
++                                        denyList)) ||
++      denyList.IsEmpty()) {
++    return false;
++  }
++  nsAutoCString site;
++  if (NS_FAILED(aTopSiteOriginURI->GetPrePath(site))) {
++    return false;
++  }
++  ToLowerCase(site);
++  for (const nsACString& token : denyList.Split(',')) {
++    nsAutoCString entry;
++    if (MercuryNormalizeJitSiteEntry(token, entry) && entry.Equals(site)) {
++      return true;
++    }
++  }
++  return false;
++}
++
+ bool AllowJITForSiteOrigin(nsIURI* aSiteOriginURI,
+                            WindowGlobalParent* aParentWindow) {
+   nsresult rv;
+ 
+-  nsCOMPtr<nsIEnterprisePolicies> policyService =
+-      do_GetService("@mozilla.org/enterprisepolicies;1");
+-  if (!policyService) {
+-    return true;
+-  }
+-
+   nsCOMPtr<nsIURI> topSiteOriginURI = aSiteOriginURI;
+ 
+   // If this is a subframe then use the principal of the top window.
+@@ -145,6 +198,19 @@ bool AllowJITForSiteOrigin(nsIURI* aSiteOriginURI,
+     NS_ENSURE_SUCCESS(rv, true);
+   }
+ 
++  if (MercuryIsJitDeniedForSite(topSiteOriginURI)) {
++    MOZ_LOG(gProcessIsolationLog, LogLevel::Debug,
++            ("JIT is disabled for site %s by the mercury-jit permission",
++             topSiteOriginURI->GetSpecOrDefault().get()));
++    return false;
++  }
++
++  nsCOMPtr<nsIEnterprisePolicies> policyService =
++      do_GetService("@mozilla.org/enterprisepolicies;1");
++  if (!policyService) {
++    return true;
++  }
++
+   bool isJitAllowed = true;
+   if (NS_FAILED(policyService->IsAllowedForURI("jit"_ns, topSiteOriginURI,
+                                                &isJitAllowed))) {
 diff --git a/js/xpconnect/src/XPCJSContext.cpp b/js/xpconnect/src/XPCJSContext.cpp
-index 044942c..dd917a8 100644
+index dd8bad3126..a368a585b3 100644
 --- a/js/xpconnect/src/XPCJSContext.cpp
 +++ b/js/xpconnect/src/XPCJSContext.cpp
-@@ -850,16 +850,230 @@ void xpc::SetPrefableCompileOptions(JS::PrefableCompileOptions& options) {
+@@ -849,16 +849,240 @@ void xpc::SetPrefableCompileOptions(JS::PrefableCompileOptions& options) {
        );
  }
  
@@ -199,6 +339,12 @@ index 044942c..dd917a8 100644
 +  }
 +
 +  const RemoteType& remoteType = contentChild->GetRemoteType();
++  // A process started with the JIT backend disabled (per-site "mercury-jit"
++  // block or the "jit" enterprise policy) can never be allowlisted.
++  if (remoteType.IsJitDisabled()) {
++    return false;
++  }
++
 +  // Strictly allow ONLY Fission site-isolated web content processes
 +  // (webIsolated=<origin> or webCOOP+COEP=<origin>). Never match prealloc,
 +  // shared web, extension, privilegedabout, privilegedmozilla, file, etc.
@@ -221,19 +367,23 @@ index 044942c..dd917a8 100644
 +    return false;
 +  }
 +
-+  nsAutoCString allowlist;
-+  if (NS_FAILED(Preferences::GetCString("mercury.security.jitAllowlist",
-+                                        allowlist)) ||
-+      allowlist.IsEmpty()) {
-+    return false;
-+  }
++  // mercury.security.jitAllowlist is the Settings list; jitSiteAllow mirrors
++  // sites set to "Allow" in the "mercury-jit" site permission.
++  for (const char* prefName :
++       {"mercury.security.jitAllowlist", "mercury.security.jitSiteAllow"}) {
++    nsAutoCString allowlist;
++    if (NS_FAILED(Preferences::GetCString(prefName, allowlist)) ||
++        allowlist.IsEmpty()) {
++      continue;
++    }
 +
-+  // Require exact normalized origin equality (never substring/suffix match).
-+  for (const nsACString& token : allowlist.Split(',')) {
-+    nsAutoCString candidate;
-+    if (NormalizeMercuryJitOrigin(token, candidate) &&
-+        candidate.Equals(processOrigin)) {
-+      return true;
++    // Require exact normalized origin equality (never substring/suffix match).
++    for (const nsACString& token : allowlist.Split(',')) {
++      nsAutoCString candidate;
++      if (NormalizeMercuryJitOrigin(token, candidate) &&
++          candidate.Equals(processOrigin)) {
++        return true;
++      }
 +    }
 +  }
 +
@@ -258,7 +408,7 @@ index 044942c..dd917a8 100644
            Preferences::GetBool(JS_OPTIONS_DOT_STR "wasm_baselinejit"))
        .setAsyncStack(Preferences::GetBool(JS_OPTIONS_DOT_STR "asyncstack"))
        .setAsyncStackCaptureDebuggeeOnly(Preferences::GetBool(
-@@ -1031,15 +1245,26 @@ static void ReloadPrefsCallback(const char* pref, void* aXpccx) {
+@@ -1030,15 +1254,26 @@ static void ReloadPrefsCallback(const char* pref, void* aXpccx) {
        .setDumpStackOnDebuggeeWouldRun(Preferences::GetBool(
            JS_OPTIONS_DOT_STR "dump_stack_on_debuggee_would_run"));
  
@@ -286,7 +436,7 @@ index 044942c..dd917a8 100644
    // Set up the callback for DOM event dispatch
    if (StaticPrefs::dom_expose_test_interfaces()) {
      JS::SetDispatchDOMEventCallback(cx, DispatchJitEventToDOM);
-@@ -1048,6 +1273,13 @@ static void ReloadPrefsCallback(const char* pref, void* aXpccx) {
+@@ -1047,6 +1282,13 @@ static void ReloadPrefsCallback(const char* pref, void* aXpccx) {
    }
  }
  
@@ -300,16 +450,18 @@ index 044942c..dd917a8 100644
  XPCJSContext::~XPCJSContext() {
    MOZ_COUNT_DTOR_INHERITED(XPCJSContext, CycleCollectedJSContext);
    // Elsewhere we abort immediately if XPCJSContext initialization fails.
-@@ -1056,6 +1288,8 @@ XPCJSContext::~XPCJSContext() {
+@@ -1055,6 +1297,10 @@ XPCJSContext::~XPCJSContext() {
  
    Preferences::UnregisterPrefixCallback(ReloadPrefsCallback, JS_OPTIONS_DOT_STR,
                                          this);
 +  Preferences::UnregisterCallback(ReloadPrefsCallback,
 +                                  "mercury.security.jitAllowlist", this);
++  Preferences::UnregisterCallback(ReloadPrefsCallback,
++                                  "mercury.security.jitSiteAllow", this);
  
  #ifdef FUZZING
    Preferences::UnregisterCallback(ReloadPrefsCallback, "fuzzing.enabled", this);
-@@ -1401,10 +1635,12 @@ nsresult XPCJSContext::Initialize() {
+@@ -1400,10 +1646,14 @@ nsresult XPCJSContext::Initialize() {
  
    LoadStartupJSPrefs(this);
  
@@ -320,11 +472,13 @@ index 044942c..dd917a8 100644
                                        this);
 +  Preferences::RegisterCallback(ReloadPrefsCallback,
 +                                "mercury.security.jitAllowlist", this);
++  Preferences::RegisterCallback(ReloadPrefsCallback,
++                                "mercury.security.jitSiteAllow", this);
  
  #ifdef FUZZING
    Preferences::RegisterCallback(ReloadPrefsCallback, "fuzzing.enabled", this);
 diff --git a/js/xpconnect/src/xpcprivate.h b/js/xpconnect/src/xpcprivate.h
-index 30f2c1e..61944df 100644
+index 8cfedc8a8c..24d014e459 100644
 --- a/js/xpconnect/src/xpcprivate.h
 +++ b/js/xpconnect/src/xpcprivate.h
 @@ -256,6 +256,9 @@ class XPCJSContext final : public mozilla::CycleCollectedJSContext,

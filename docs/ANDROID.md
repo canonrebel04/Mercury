@@ -12,7 +12,7 @@ Because of this monorepo layout, **there is no separate upstream `firefox-androi
 
 1. **All Gecko engine speed & privacy patches are shared**:
    - Compiler optimizations (`-O3`, ThinLTO, `-ffp-contract=fast`, Rust SIMD, ARMv8.2-A `cortex-a76` tuning).
-   - De-Google patches (`0027` removing Google SafeBrowsing & Geolocation providers from `all.js`, `0026` search selector, `0028` GMP install skip).
+   - De-Google patches (`0027` removing the legacy Google SafeBrowsing providers (V5 local lists kept) & Geolocation from `all.js`, `0026` search selector, `0028` GMP install skip).
    - WebRender shader disk cache, accelerated 2D Canvas (`cache-items = 8192`), SpiderMonkey JIT thresholds (`baselinejit.threshold = 5`, `ion.threshold = 500`), WASM SIMD, and fast speculative networking.
    - Low-cost privacy defaults (`privacy.fingerprintingProtection = true` with `-JSMathFdlibm,-NavigatorHWConcurrencyTiered` so JS `Math.*` stays native-fast and multi-core worker pools aren't throttled, plus query stripping, referrer trimming, CRLite without OCSP, and zero telemetry).
 2. **Android-specific preferences & Fenix patches** live in [`0036-android-geckoview-mercury-speed-privacy.patch`](../patches/firefox/0036-android-geckoview-mercury-speed-privacy.patch), which patches `mobile/android/app/geckoview-prefs.js` and Fenix's `FeatureFlags.kt`, `GeckoProvider.kt`, `SettingsFragment.kt`, and `Settings.kt`.

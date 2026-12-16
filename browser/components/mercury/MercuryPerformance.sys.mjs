@@ -17,7 +17,7 @@ export const PREF_PROFILE = "mercury.performance.profile";
 
 export const PERFORMANCE_PROFILES = Object.freeze({
   balanced: Object.freeze({
-    "dom.ipc.processPrelaunch.fission.number": 4,
+    "dom.ipc.processPrelaunch.fission.number": 3,
     "gfx.canvas.accelerated.cache-size": 512,
     "javascript.options.mem.nursery.max_kb": 65536,
     "image.mem.surfacecache.max_size_kb": 2097152,

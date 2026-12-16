@@ -17,6 +17,12 @@ const PREF_DOH_URI = "mercury.hardened.doh.uri";
 const PREF_SECURITY_LEVEL = "mercury.security.level";
 const PREF_PRESERVE_THEME = "mercury.rfp.preserveSystemTheme";
 export const PREF_JIT_ALLOWLIST = "mercury.security.jitAllowlist";
+// Per-site JIT toggle: mirrors of the "mercury-jit" site permission, read by
+// patch 0043 (jitSiteDeny in ProcessIsolation.cpp, jitSiteAllow in
+// XPCJSContext.cpp).
+export const PREF_JIT_SITE_ALLOW = "mercury.security.jitSiteAllow";
+export const PREF_JIT_SITE_DENY = "mercury.security.jitSiteDeny";
+export const JIT_PERMISSION = "mercury-jit";
 
 export const DEFAULT_DOH_URI = "https://dns.adguard-dns.com/dns-query";
 
@@ -184,7 +190,8 @@ export function restoreHardened(prefs) {
  * Tor-inspired Security Levels:
  * - "standard": Full SpiderMonkey JIT & WASM speed + all network/LNA/PQ/ECH/CRLite protections.
  * - "safer":    Disables Ion JIT, WASM, MathML, and SVG OpenType fonts (~80% less JIT/WASM attack surface).
- * - "safest":   Disables all JS JITs, WASM, MathML, SVG OpenType fonts, WebGL, and remote downloadable fonts.
+ * - "safest":   Disables all JS JITs, WASM, MathML, SVG OpenType fonts, WebGL, remote downloadable fonts,
+ *               and :visited link styling (blocks history sniffing).
  */
 export function applySecurityLevel(level, prefs) {
   const safeLevel =
@@ -201,6 +208,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.clear("gfx.font_rendering.opentype_svg.enabled");
     prefs.clear("webgl.disabled");
     prefs.clear("gfx.downloadable_fonts.enabled");
+    prefs.clear("layout.css.visited_links_enabled");
   } else if (safeLevel === "safer") {
     prefs.set("javascript.options.ion", false);
     prefs.clear("javascript.options.baselinejit");
@@ -212,6 +220,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.set("gfx.font_rendering.opentype_svg.enabled", false);
     prefs.clear("webgl.disabled");
     prefs.clear("gfx.downloadable_fonts.enabled");
+    prefs.clear("layout.css.visited_links_enabled");
   } else {
     prefs.set("javascript.options.ion", false);
     prefs.set("javascript.options.baselinejit", false);
@@ -223,6 +232,7 @@ export function applySecurityLevel(level, prefs) {
     prefs.set("gfx.font_rendering.opentype_svg.enabled", false);
     prefs.set("webgl.disabled", true);
     prefs.set("gfx.downloadable_fonts.enabled", false);
+    prefs.set("layout.css.visited_links_enabled", false);
   }
 }
 
@@ -451,6 +461,40 @@ export function isOriginJitAllowed(remoteOrigin, prefs) {
 }
 
 /**
+ * Turn "mercury-jit" permission entries into the two comma-separated site
+ * lists patch 0043 reads. Only http(s) sites count; a site that is both
+ * allowed and blocked (e.g. a normal and a private-window entry) is blocked.
+ *
+ * @param {{site: string, capability: number}[]} entries - site is a
+ *   principal's siteOriginNoSuffix, e.g. "https://example.com"
+ * @param {number} allowAction - Services.perms.ALLOW_ACTION
+ * @param {number} denyAction - Services.perms.DENY_ACTION
+ * @returns {{allow: string, deny: string}}
+ */
+export function jitSiteListsFromPermissions(entries, allowAction, denyAction) {
+  let allow = new Set();
+  let deny = new Set();
+  for (let { site, capability } of entries || []) {
+    if (typeof site !== "string") {
+      continue;
+    }
+    let norm = site.trim().toLowerCase().replace(/\/$/, "");
+    if (!/^https?:\/\/[^/?#@\s,^]+$/.test(norm)) {
+      continue;
+    }
+    if (capability === denyAction) {
+      deny.add(norm);
+    } else if (capability === allowAction) {
+      allow.add(norm);
+    }
+  }
+  for (let site of deny) {
+    allow.delete(site);
+  }
+  return { allow: [...allow].sort().join(","), deny: [...deny].sort().join(",") };
+}
+
+/**
  * Pref adapter over Services.prefs, so the logic above can be unit tested
  * with a mock.
  */
@@ -529,6 +573,40 @@ export const MercuryHardened = {
 
   isOriginJitAllowed(remoteOrigin) {
     return isOriginJitAllowed(remoteOrigin, servicesAdapter(Services));
+  },
+
+  /**
+   * Rebuild mercury.security.jitSiteAllow / jitSiteDeny from the
+   * "mercury-jit" site permission. Called by BrowserGlue only when that
+   * permission changes (or all permissions are cleared). Never throws.
+   */
+  syncJitSitePermissions() {
+    try {
+      let entries = Services.perms
+        .getAllByTypes([JIT_PERMISSION])
+        .map(p => ({
+          site: p.principal.siteOriginNoSuffix,
+          capability: p.capability,
+        }));
+      let { allow, deny } = jitSiteListsFromPermissions(
+        entries,
+        Services.perms.ALLOW_ACTION,
+        Services.perms.DENY_ACTION
+      );
+      let prefs = servicesAdapter(Services);
+      for (let [name, value] of [
+        [PREF_JIT_SITE_ALLOW, allow],
+        [PREF_JIT_SITE_DENY, deny],
+      ]) {
+        if (value) {
+          prefs.set(name, value);
+        } else {
+          prefs.clear(name);
+        }
+      }
+    } catch (e) {
+      console.error("Mercury per-site JIT:", e);
+    }
   },
 
   /**

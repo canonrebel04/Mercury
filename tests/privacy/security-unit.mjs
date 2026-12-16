@@ -30,6 +30,10 @@ const {
   addJitAllowlistOrigin,
   removeJitAllowlistOrigin,
   isOriginJitAllowed,
+  jitSiteListsFromPermissions,
+  PREF_JIT_SITE_ALLOW,
+  PREF_JIT_SITE_DENY,
+  JIT_PERMISSION,
 } = await import(pathToFileURL(hardenedModulePath).href);
 
 function makeSimplePrefs(initial = {}) {
@@ -197,22 +201,28 @@ await test("Sub-Project 3 security/sandbox/Fission/TLS prefs in 0003 and 0036 ex
     "browser.download.always_ask_before_handling_new_types",
     "security.sandbox.content.win32k-disable",
     "security.sandbox.gmp.win32k-disable",
-    "security.sandbox.socket.win32k-disable",
     "security.sandbox.content.shadow-stack.enabled",
     "security.sandbox.gpu.shadow-stack.enabled",
     "security.sandbox.rdd.shadow-stack.enabled",
-    "security.sandbox.socket.shadow-stack.enabled",
     "security.sandbox.gmp.shadow-stack.enabled",
     "security.sandbox.rdd.acg.enabled",
     "security.sandbox.gmp.acg.enabled",
     "security.sandbox.utility-wmf.acg.enabled",
     "security.sandbox.cig.prespawn.enabled",
-    "security.sandbox.content.close-ksecdd-handle",
     "security.sandbox.content.level",
-    "security.sandbox.socket.process.level",
     "security.sandbox.gpu.level",
     "security.sandbox.warn_unprivileged_namespaces",
   ];
+
+  // Prefs Firefox 162 never reads (removed as dead) must not come back.
+  for (const dead of [
+    "security.sandbox.socket.win32k-disable",
+    "security.sandbox.socket.shadow-stack.enabled",
+    "security.sandbox.socket.process.level",
+    "security.sandbox.content.close-ksecdd-handle",
+  ]) {
+    assert.ok(!p0003.includes(`"${dead}"`), `0003 must not set dead pref ${dead}`);
+  }
 
   // Ensure nonexistent pref name is never used
   assert.ok(
@@ -303,6 +313,70 @@ await test("0043-mercury-per-site-jit-allowlist.patch C++ markers and mercury.mj
   ]) {
     assert.ok(mercuryMjs.includes(`"${id}"`), `mercury.mjs missing l10nId ${id}`);
     assert.ok(p0032.includes(`+${id} =`), `0032 missing Fluent definition for ${id}`);
+  }
+});
+
+await test("per-site JIT toggle: permission -> site lists, 0043/0024 wiring", () => {
+  const ALLOW = 1;
+  const DENY = 2;
+  assert.equal(PREF_JIT_SITE_ALLOW, "mercury.security.jitSiteAllow");
+  assert.equal(PREF_JIT_SITE_DENY, "mercury.security.jitSiteDeny");
+  assert.equal(JIT_PERMISSION, "mercury-jit");
+  assert.deepEqual(jitSiteListsFromPermissions([], ALLOW, DENY), { allow: "", deny: "" });
+  assert.deepEqual(
+    jitSiteListsFromPermissions(
+      [
+        { site: "https://Example.com", capability: DENY },
+        { site: "https://figma.com", capability: ALLOW },
+        { site: "https://both.org", capability: ALLOW },
+        { site: "https://both.org", capability: DENY },
+        { site: "moz-extension://abc", capability: DENY },
+        { site: "about:config", capability: ALLOW },
+        { site: "https://a.com,https://b.com", capability: DENY },
+        { site: "http://localhost:8080", capability: DENY },
+        { site: "https://figma.com", capability: ALLOW },
+        { site: null, capability: DENY },
+        { site: "https://unknown.net", capability: 0 },
+      ],
+      ALLOW,
+      DENY
+    ),
+    {
+      allow: "https://figma.com",
+      deny: "http://localhost:8080,https://both.org,https://example.com",
+    }
+  );
+
+  const p0043 = readFileSync(
+    join(repoRoot, "patches/firefox/0043-mercury-per-site-jit-allowlist.patch"),
+    "utf8"
+  );
+  for (const marker of [
+    "dom/ipc/ProcessIsolation.cpp",
+    "MercuryIsJitDeniedForSite",
+    "mercury.security.jitSiteDeny",
+    "mercury.security.jitSiteAllow",
+    "remoteType.IsJitDisabled()",
+    "browser/modules/SitePermissions.sys.mjs",
+    '"mercury-jit": {',
+    "permission.mercury-jit.label",
+  ]) {
+    assert.ok(p0043.includes(marker), `0043 missing per-site JIT marker: ${marker}`);
+  }
+  const p0024 = readFileSync(
+    join(repoRoot, "patches/firefox/0024-browser-components-BrowserGlue.sys.mjs.patch"),
+    "utf8"
+  );
+  assert.ok(p0024.includes('"perm-changed"'), "0024 must observe perm-changed");
+  assert.ok(p0024.includes("syncJitSitePermissions"), "0024 must call syncJitSitePermissions");
+  for (const [patch, name] of [
+    ["0003-browser-app-profile-firefox.js.patch", "desktop"],
+    ["0036-android-geckoview-mercury-speed-privacy.patch", "android"],
+  ]) {
+    const text = readFileSync(join(repoRoot, "patches/firefox", patch), "utf8");
+    for (const pref of [PREF_JIT_SITE_ALLOW, PREF_JIT_SITE_DENY]) {
+      assert.ok(text.includes(`+pref("${pref}", "");`), `${name} default for ${pref}`);
+    }
   }
 });
 

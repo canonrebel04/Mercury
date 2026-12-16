@@ -84,7 +84,7 @@ Desktop (`about:preferences#mercury`) and Android (**Settings > Mercury**) provi
 - **Hardened Mode** (`mercury.hardened.enabled`) + **Preserve System Theme under RFP** (`mercury.rfp.preserveSystemTheme`)
 - **Security Levels** (`Standard` / `Safer` / `Safest`), **Trusted JIT & WebAssembly Sites**, **Parent-Process JIT Killswitch**, **Strict Fission Site Isolation**, and one-click **New Identity**
 - **Performance & Memory Profile** (`Balanced` / `Turbo` / `Low-RAM`), **Rust Fontations Font Engine**, and **Hardware Acceleration / WebRender / GPU Canvas2D**
-- **Crowd-Blend FPP**, **Strict Tracking Protection**, **HTTPS-Only**, **Query Parameter Stripping**, **Captive Portal Detection**, and **DNS-over-HTTPS** provider selector (AdGuard / Quad9 / Mullvad / Custom)
+- **Crowd-Blend FPP**, **Strict Tracking Protection**, **HTTPS-Only**, **Query Parameter Stripping**, **Captive Portal Detection**, and **DNS-over-HTTPS** provider selector (AdGuard / Quad9 / Cloudflare / NextDNS / Custom)
 - Individual toggles for WebRTC, WebGL, WebGPU, DRM (Widevine), Beacons/Pings, Speculative Prefetching, Punycode IDN, Built-in AI controls, and Update Check Notifications.
 
 ### Zero-Cost Default Protections

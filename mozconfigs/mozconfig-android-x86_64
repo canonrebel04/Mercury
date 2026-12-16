@@ -43,7 +43,13 @@ ac_add_options --disable-parental-controls
 ac_add_options --disable-crashreporter
 ac_add_options --disable-updater
 ac_add_options --disable-backgroundtasks
-ac_add_options --without-google-safebrowsing-api-keyfile
+# Safe Browsing lists only download with your own Google Safe Browsing API key:
+# export MERCURY_SAFEBROWSING_KEYFILE=/absolute/path/to/keyfile before building.
+if [ -n "${MERCURY_SAFEBROWSING_KEYFILE:-}" ] && [ -f "${MERCURY_SAFEBROWSING_KEYFILE}" ]; then
+    ac_add_options --with-google-safebrowsing-api-keyfile="${MERCURY_SAFEBROWSING_KEYFILE}"
+else
+    ac_add_options --without-google-safebrowsing-api-keyfile
+fi
 ac_add_options --without-mozilla-api-keyfile
 export MOZ_SOURCE_CHANGESET="${MOZ_SOURCE_CHANGESET:-$(git rev-parse HEAD 2>/dev/null || echo mercury)}"
 mk_add_options MOZ_CRASHREPORTER=0
@@ -102,5 +108,18 @@ else
         export LDFLAGS="${LDFLAGS} -Wl,--emit-relocs"
     fi
 fi
+
+# Extra memory-safety hardening (Dec 2026). NEEDS BENCHMARKING before a
+# release: run Speedometer 3 / JetStream 2 against a build without these.
+# - STL hardening: bounds checks in std containers (_GLIBCXX_ASSERTIONS with
+#   libstdc++, _LIBCPP_HARDENING_MODE_EXTENSIVE with libc++). Expected cost is
+#   about 0-2%.
+# - Zero-init of uninitialized stack variables (kills info leaks and
+#   uninitialized-use bugs). Expected cost is about 0-1%; Firefox debug builds
+#   already use =pattern.
+# To compare, comment out these three lines.
+ac_add_options --enable-stl-hardening
+export CFLAGS="${CFLAGS} -ftrivial-auto-var-init=zero"
+export CXXFLAGS="${CXXFLAGS} -ftrivial-auto-var-init=zero"
 
 export VERBOSE=1

@@ -54,7 +54,7 @@ When it's on:
 | Delete cookies and site data (and the cache) when Mercury closes. History, form data and site settings are kept. Sites you add under "Manage Exceptions..." keep their cookies. | `privacy.sanitize.sanitizeOnShutdown`, `privacy.clearOnShutdown_v2.*` |
 | Tracking protection: Strict | `browser.contentblocking.category` |
 | HTTPS-Only mode | `dom.security.https_only_mode` |
-| DNS over HTTPS, "Increased protection" (falls back to normal DNS if DoH fails). Default provider Quad9 (`https://dns.quad9.net/dns-query`), never Google. If you already chose a provider or "Max protection", that choice is kept. To use another provider by default, set `mercury.hardened.doh.uri` (e.g. `https://dns.mullvad.net/dns-query`) or pick one in Settings > Privacy & Security > DNS over HTTPS. | `network.trr.mode=2`, `network.trr.uri`, `network.trr.custom_uri` |
+| DNS over HTTPS, "Increased protection" (falls back to normal DNS if DoH fails). Default provider Quad9 (`https://dns.quad9.net/dns-query`), never Google. If you already chose a provider or "Max protection", that choice is kept. To use another provider by default, set `mercury.hardened.doh.uri` (e.g. `https://dns.adguard-dns.com/dns-query`) or pick one in Settings > Privacy & Security > DNS over HTTPS. | `network.trr.mode=2`, `network.trr.uri`, `network.trr.custom_uri` |
 | No speculative connections from the address bar or bookmarks, and no DNS/link prefetching | `browser.urlbar.speculativeConnect.enabled`, `browser.places.speculativeConnect.enabled`, `network.http.speculative-parallel-limit=0`, `network.dns.disablePrefetch`, `network.prefetch-next`, `network.predictor.enabled` |
 | Internationalized domains shown as punycode (`xn--...`) | `network.IDN_show_punycode` |
 
@@ -140,7 +140,8 @@ These are already done and aren't counted again below:
   default search engine (see [DEGOOGLE.md](DEGOOGLE.md)).
 - **No data collection.** Telemetry, studies, Nimbus, crash auto-submit,
   sponsored content and AI features are off.
-- **Privacy signals.** DNT and Global Privacy Control headers are sent.
+- **Privacy signals.** The Global Privacy Control header is sent. Do Not Track
+  is off (Firefox's default): sites ignore it and it adds a fingerprinting bit.
 - **No prefetching.** DNS prefetch, link prefetch (`network.prefetch-next`),
   the network predictor and `speculative-parallel-limit` (hover preconnects)
   are all off.
@@ -347,6 +348,16 @@ by default.
 - **Benefit:** none for privacy; this only reduces the attack surface.
 - **Rec:** SKIP as defaults. LibreWolf's per-site JIT toggle (default on)
   could come later as an OPT feature for high-risk users.
+- **Done (Dec 2026):** per-site JIT toggle, default on. Page Info >
+  Permissions > "Use the JavaScript JIT compiler". Block loads that site in a
+  content process started with the JIT backend off (upstream's `disableJit`
+  remote type, the same path as the `jit` enterprise policy). Allow turns the
+  JIT back on for that site while the Safer or Safest Security Level has it
+  off. The setting is per site (e.g. `example.com` covers `www.example.com`)
+  and applies on the next load or reload. On Android, set
+  `mercury.security.jitSiteDeny` in about:config (comma-separated sites).
+  Only blocked sites get slower; JIT-less processes can't be preallocated, so
+  opening a blocked site also costs one process launch.
 
 ### 15. Font visibility restriction
 `layout.css.font-visibility=1` (a single pref in Firefox 159; the default is
@@ -493,6 +504,5 @@ implemented):
 2. Done: Hardened mode with #2 (RFP, which includes #3's companion settings,
    #6, #15 and #16), #3, #7, #9, #19, #20, #21 and #25. #24 is documented
    instead (manual uBO lists).
-3. Not done, possible later patches: per-site WebGL prompt, per-site JIT
-   toggle and canvas prompt without RFP (from LibreWolf); push connect on
+3. Not done, possible later patches: per-site WebGL prompt and canvas prompt without RFP (from LibreWolf); push connect on
    demand (from Camoufox); #30 and #32.

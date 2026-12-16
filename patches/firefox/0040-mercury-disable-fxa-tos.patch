@@ -1,5 +1,5 @@
 diff --git a/browser/base/content/aboutDialog.xhtml b/browser/base/content/aboutDialog.xhtml
-index 6effd77..6a7b8d5 100644
+index 6effd7760903..6a7b8d598c7e 100644
 --- a/browser/base/content/aboutDialog.xhtml
 +++ b/browser/base/content/aboutDialog.xhtml
 @@ -144,8 +144,6 @@
@@ -12,10 +12,10 @@ index 6effd77..6a7b8d5 100644
        <description id="trademark" data-l10n-id="trademarkInfo"></description>
      </vbox>
 diff --git a/browser/base/content/browser-menubar.inc.xhtml b/browser/base/content/browser-menubar.inc.xhtml
-index 4c0f4eb..35fa0cc 100644
+index 13494ad74152..7dbd809d2eba 100644
 --- a/browser/base/content/browser-menubar.inc.xhtml
 +++ b/browser/base/content/browser-menubar.inc.xhtml
-@@ -460,6 +460,8 @@
+@@ -465,6 +465,8 @@
                  appmenu-data-l10n-id="appmenu-help-not-deceptive"
                  hidden="true"/>
        <menuitem id="helpSwitchDevice"
@@ -25,10 +25,10 @@ index 4c0f4eb..35fa0cc 100644
                  appmenu-data-l10n-id="appmenu-help-switch-device"/>
  #ifndef XP_MACOSX
 diff --git a/browser/base/content/browser-sync.js b/browser/base/content/browser-sync.js
-index b850813..ee1808b 100644
+index fe938a2bbf95..ece5241c0ca8 100644
 --- a/browser/base/content/browser-sync.js
 +++ b/browser/base/content/browser-sync.js
-@@ -3982,6 +3982,19 @@ var gSync = {
+@@ -3991,6 +3991,19 @@ var gSync = {
      for (const item of toHide) {
        item.hidden = true;
      }
@@ -49,20 +49,20 @@ index b850813..ee1808b 100644
  
    /**
 diff --git a/browser/components/preferences/config/account-sync.mjs b/browser/components/preferences/config/account-sync.mjs
-index 664a7dc..ddd4219 100644
+index 95f4fc4cab96..596925769cb2 100644
 --- a/browser/components/preferences/config/account-sync.mjs
 +++ b/browser/components/preferences/config/account-sync.mjs
-@@ -847,7 +847,7 @@ SettingGroupManager.registerGroups({
+@@ -880,7 +880,7 @@ SettingGroupManager.registerGroups({
+     hiddenFromSearch: true,
    }),
    accountDisabled: {
-     inProgress: true,
 -    hidden: accountsEnabled,
 +    hidden: true,
      items: [
        {
          id: "fxaAccountDisabled",
 diff --git a/browser/components/sidebar/SidebarManager.sys.mjs b/browser/components/sidebar/SidebarManager.sys.mjs
-index c067640..5ac6a34 100644
+index 37bb6e01c214..222e979cafe5 100644
 --- a/browser/components/sidebar/SidebarManager.sys.mjs
 +++ b/browser/components/sidebar/SidebarManager.sys.mjs
 @@ -26,8 +26,7 @@ const DEFAULT_HORIZONTAL_VISIBILITY = "hide-on-close";

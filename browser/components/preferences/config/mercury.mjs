@@ -31,7 +31,6 @@ const FPP_OVERRIDES_PREF = "privacy.fingerprintingProtection.overrides";
 const KNOWN_DOH_URIS = new Set([
   "https://dns.adguard-dns.com/dns-query",
   "https://dns.quad9.net/dns-query",
-  "https://adblock.dns.mullvad.net/dns-query",
   "https://mozilla.cloudflare-dns.com/dns-query",
   "https://firefox.dns.nextdns.io/",
 ]);
@@ -1006,10 +1005,6 @@ SettingGroupManager.registerGroups({
           {
             value: "https://dns.quad9.net/dns-query",
             l10nId: "mercury-doh-quad9",
-          },
-          {
-            value: "https://adblock.dns.mullvad.net/dns-query",
-            l10nId: "mercury-doh-mullvad",
           },
           {
             value: "https://mozilla.cloudflare-dns.com/dns-query",

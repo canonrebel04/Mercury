@@ -1,6 +1,6 @@
 --- a/python/mozbuild/mozbuild/frontend/context.py
 +++ b/python/mozbuild/mozbuild/frontend/context.py
-@@ -698,7 +698,7 @@
+@@ -750,7 +750,7 @@
                      if context.config.substs.get("CC_TYPE") == "clang-cl"
                      else []
                  )
@@ -8,4 +8,4 @@
 +                + ["-ffp-contract=fast"],
                  ("CXXFLAGS", "CFLAGS"),
              ),
-         )
+             ("PGO_DEFINES", self._pgo_defines(), ("CXXFLAGS", "CFLAGS")),

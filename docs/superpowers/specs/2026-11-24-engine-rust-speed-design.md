@@ -75,7 +75,7 @@ Layered cleanly on top of `0037-mercury-engine-speed-privacy-overhaul.patch`:
 | `network.http.http3.max_gso_segments` | `16` | `16` | Coalesces up to 16 QUIC UDP datagrams per `sendmsg` syscall via UDP GSO. |
 | `network.http.http3.recvBufferSize` | `4194304` (4 MB) | `2097152` (2 MB) | Larger QUIC socket receive buffer avoids packet drops on gigabit/5G links. |
 | `network.http.http3.enable_0rtt` | `false` | `false` | Keeps QUIC 0-RTT disabled to prevent replay attacks on both Desktop and Android. |
-| `dom.ipc.processPrelaunch.fission.number` | `4` | *(Android manages per-profile)* | Keeps 4 warm preallocated Fission content processes ready for instant navigation. |
+| `dom.ipc.processPrelaunch.fission.number` | `3` | *(Android manages per-profile)* | Keeps 3 warm preallocated Fission content processes ready (the Firefox default; 4 cost RAM for little gain). |
 | `browser.tabs.unloadOnLowMemory` | `true` | *(Android native OOM)* | Unloads idle background tabs automatically under memory pressure (toggleable in Settings). |
 | `mercury.performance.profile` | `"balanced"` | `"balanced"` | Active `MercuryPerformance` profile (`balanced` / `turbo` / `low-ram`). |
 
@@ -88,7 +88,7 @@ Registered as `resource:///modules/MercuryPerformance.sys.mjs` in `browser/compo
 
 | Preference | `balanced` (default) | `turbo` (High-RAM) | `low-ram` (Constrained) |
 | --- | --- | --- | --- |
-| `dom.ipc.processPrelaunch.fission.number` | `4` | `6` | `1` |
+| `dom.ipc.processPrelaunch.fission.number` | `3` | `6` | `1` |
 | `gfx.canvas.accelerated.cache-size` | `512` | `1024` | `128` |
 | `javascript.options.mem.nursery.max_kb` | `65536` | `131072` | `16384` |
 | `image.mem.surfacecache.max_size_kb` | `2097152` | `2097152` | `262144` |

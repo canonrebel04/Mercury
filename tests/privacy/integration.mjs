@@ -298,13 +298,13 @@ try {
   await m.chrome(`Services.prefs.setBoolPref("mercury.hardened.enabled", true);`);
   await sleep(200);
   await m.chrome(`Services.prefs.setBoolPref("dom.security.https_only_mode", false);
-                  Services.prefs.setStringPref("network.trr.uri", "https://dns.mullvad.net/dns-query");`);
+                  Services.prefs.setStringPref("network.trr.uri", "https://doh.example.net/dns-query");`);
   await m.chrome(`Services.prefs.setBoolPref("mercury.hardened.enabled", false);`);
   await sleep(200);
   const kept = await m.chrome(readPrefs(["dom.security.https_only_mode", "network.trr.uri", "privacy.resistFingerprinting"]));
   assert.deepEqual(kept, {
     "dom.security.https_only_mode": false,
-    "network.trr.uri": "https://dns.mullvad.net/dns-query",
+    "network.trr.uri": "https://doh.example.net/dns-query",
     "privacy.resistFingerprinting": false,
   });
   ok("changes made while on are kept when turning off");

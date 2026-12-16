@@ -95,7 +95,7 @@ await test("applyPerformanceProfile falls back to balanced on invalid profile na
   const applied = applyPerformanceProfile("ludicrous", adapter);
   assert.equal(applied, "balanced");
   assert.equal(mock._store.get(PREF_PROFILE), "balanced");
-  assert.equal(mock._store.get("dom.ipc.processPrelaunch.fission.number"), 4);
+  assert.equal(mock._store.get("dom.ipc.processPrelaunch.fission.number"), 3);
   assert.equal(mock._store.get("gfx.canvas.accelerated.cache-size"), 512);
 });
 

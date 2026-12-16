@@ -49,14 +49,13 @@ All defaults are verified directly against Firefox 160.0.1 `modules/libpref/init
 - `mercury.security.jitAllowlist = ""` — empty by default; comma-separated list of exact trusted origins (`scheme://host[:port]`).
 
 ### 3.2 Windows Process Sandbox & Exploit Mitigations (`0003` `#ifdef XP_WIN`)
-- Win32k lockdown: `security.sandbox.content.win32k-disable = true`, `security.sandbox.gmp.win32k-disable = true`, `security.sandbox.socket.win32k-disable = true`.
+- Win32k lockdown: `security.sandbox.content.win32k-disable = true`, `security.sandbox.gmp.win32k-disable = true`. (`security.sandbox.socket.*` prefs were removed in Dec 2026: nothing in Firefox 162 reads them.)
 - Hardware CET User Shadow Stack: `security.sandbox.content.shadow-stack.enabled = true` (upgraded from upstream `false`), plus `gpu`, `rdd`, `socket`, and `gmp` shadow-stack enabled (`true`).
 - Arbitrary Code Guard (ACG): `security.sandbox.rdd.acg.enabled = true`, `security.sandbox.gmp.acg.enabled = true`, `security.sandbox.utility-wmf.acg.enabled = true`.
-- Code Integrity Guard & handle hardening: `security.sandbox.cig.prespawn.enabled = true` (upgraded from Nightly-only), `security.sandbox.content.close-ksecdd-handle = true`.
+- Code Integrity Guard & handle hardening: `security.sandbox.cig.prespawn.enabled = true` (upgraded from Nightly-only).
 
 ### 3.3 Linux Process Sandbox (`0003` `#ifdef XP_LINUX`)
 - `security.sandbox.content.level = 6` (full seccomp-bpf + file broker + network/display isolation + default-deny `ioctl`).
-- `security.sandbox.socket.process.level = 2` (socket sandbox + default-deny `ioctl`).
 - `security.sandbox.gpu.level = 1` (enables GPU sandbox level when supported).
 - `security.sandbox.warn_unprivileged_namespaces = true` (surfaces warning if host kernel disables unprivileged user namespaces).
 
@@ -118,6 +117,58 @@ flowchart TD
 - **Container / Burner Tab Compatibility:** A Burner Tab or Multi-Account Container for `https://figma.com` produces OriginAttributes (`^userContextId=N`). Stripping the `^...` suffix allows the user's explicit `https://figma.com` allowlist entry to work inside isolated containers while keeping the process strictly isolated to that container + origin.
 - **Safe Mode Precedence:** Troubleshooting / Safe Mode always disables JIT and WasmBaseline even for allowlisted origins.
 - **Runtime Pref Changes:** Modifying `mercury.security.jitAllowlist` in Settings fires `ReloadPrefsCallback` immediately in active content processes (and newly navigated/reloaded isolated tabs receive the updated policy).
+
+### Per-site JIT toggle on upstream's disableJit remote type (Dec 2026)
+Firefox 162 can start a web content process with the JIT backend disabled:
+`RemoteType::WithDisableJit(true)` adds a `disableJit=1` attribute,
+`ContentParent` passes `-disableJit`, and `ContentProcess.cpp` calls
+`JS::DisableJitBackend()` before the JS engine starts. Upstream only drives
+this from the `jit` enterprise policy in `AllowJITForSiteOrigin()`
+(`dom/ipc/ProcessIsolation.cpp`). Patch 0043 now also:
+
+- **Block (process level):** `AllowJITForSiteOrigin()` first checks the
+  top-level site against `mercury.security.jitSiteDeny`
+  (`MercuryIsJitDeniedForSite`) and returns `false` on a match, before the
+  enterprise-policy lookup. That also runs on Android, where there is no
+  policy service. Matching is exact on `scheme://site[:port]`.
+- **Allow:** `IsCurrentProcessJitAllowlisted()` reads
+  `mercury.security.jitSiteAllow` in addition to the Settings allowlist, and
+  never allowlists a process whose remote type is JIT-disabled.
+- **Toggle:** `SitePermissions` gains `"mercury-jit"` (Allow/Block, keyed by
+  site). BrowserGlue (0024) watches `perm-changed` and, only for that type or
+  `cleared`, calls `MercuryHardened.syncJitSitePermissions()` to rebuild the
+  two prefs. There is no startup work: the prefs persist.
+
+Cost: nothing changes for sites without a Block entry (one empty-pref read per
+process selection). JIT-disabled remote types don't support prealloc
+(`RemoteType::SupportsPrealloc()`), so a blocked site pays a process launch
+and runs at interpreter speed, which the user chose. Safer and Safest are
+unchanged and still use the global prefs, so they get no slower.
+
+### Follow-up (not implemented): seccomp "no PROT_EXEC" for JIT-less content
+Vanadium-style W^X enforcement would add a seccomp-bpf rule that fails
+`mmap`/`mprotect` calls asking for `PROT_EXEC` in content processes started
+with `-disableJit`. Deferred because it can't be validated without a build:
+
+1. **Plumbing.** `SandboxBrokerPolicyFactory` / `GetContentSandboxPolicy()`
+   (`security/sandbox/linux/SandboxFilter.cpp`) don't know the process's
+   remote type. A new `ContentProcessSandboxParams` field must be filled from
+   the launch args in the parent and in `SetContentProcessSandbox()`.
+2. **Legitimate executable mappings.** `dlopen()` of system libraries after
+   sandbox start (NSS/softokn, media codecs via `libmozavcodec`, GL drivers on
+   Linux, fontconfig) maps code with `PROT_EXEC`. A blanket deny would crash
+   those paths. The rule has to allow file-backed executable mappings and
+   reject only anonymous ones (`MAP_ANONYMOUS` plus `PROT_EXEC`, and
+   `mprotect` adding `PROT_EXEC`), which needs testing on glibc and on
+   Android bionic's linker.
+3. **Android.** The content process runs under Android's app seccomp policy;
+   Gecko's own filter there is limited, so the Android half needs its own
+   design.
+
+Plan: add the param and an anonymous-exec-only rule behind
+`security.sandbox.content.jitless-noexec` (default false), test with a Linux
+build on JIT-blocked sites (video, WebRTC, WebGL, printing), then default it
+on.
 
 ---
 

@@ -246,6 +246,12 @@ build_android() {
 	fi
 
 	if [ "${SKIP_PACKAGE}" -eq 0 ]; then
+		# `mach build` only runs the GeckoView/example gradle tasks (debug); nothing
+		# in it assembles the Fenix (Mercury) APK. Build it explicitly against the
+		# objdir we just produced (locally-built GeckoView, debug-signed unless a
+		# signing config is supplied).
+		log "Assembling Mercury/Fenix release APK (fenix:assembleRelease)"
+		(cd "${HG_SRC_DIR}" && ./mach gradle fenix:assembleRelease)
 		MERCURY_BOLT="${android_bolt_env}" "${MERCURY_SRC_DIR}/package.sh"
 		for f in \
 			"${HG_SRC_DIR}"/obj-aarch64-linux-android/gradle/build/mobile/android/fenix/app/outputs/apk/*/*.apk \

@@ -92,17 +92,35 @@ if [ -z "${INPUT_FDATA}" ] && [ "${MODE}" = "perf" ]; then
 fi
 
 # Verified optimization flags (LLVM 23.1.5 compatible)
+# llvm-bolt 22 names symbol-less/asm functions __BOLT_FDE_FUNCat<addr>. Trying to
+# rewrite them fails instrumentation emission ("unable to get new address").
+# Skip those plus known SIMD/asm prefixes (dav1d, libjpeg-turbo, libffi, aom, libvpx, ffmpeg).
+# Override with MERCURY_BOLT_SKIP_FUNCS=... or set it empty to skip nothing extra.
+BOLT_SKIP_FUNCS="${MERCURY_BOLT_SKIP_FUNCS:-jsimd_.*,dav1d_.*,ffi_.*,aom_.*,vpx_.*,ff_.*,__BOLT_FDE_FUNC.*}"
+
 BOLT_OPT_FLAGS=(
 	--reorder-blocks=ext-tsp
 	--reorder-functions=cdsort
 	--split-functions
 	--split-all-cold
 	--icf=1
-	--use-gnu-stack
 	--dyno-stats
 )
+# Do NOT pass --use-gnu-stack. In llvm-bolt 22 that flag means "reuse the
+# PT_GNU_STACK program header for a new segment", which *removes* GNU_STACK.
+# The dynamic loader then rejects libxul.so with:
+#   cannot enable executable stack as shared object requires: Invalid argument
+# and Firefox fails with "Couldn't load XPCOM."
+if [ -n "${BOLT_SKIP_FUNCS}" ]; then
+	BOLT_OPT_FLAGS+=(--skip-funcs="${BOLT_SKIP_FUNCS}")
+fi
 if [ "${HUGIFY}" -eq 1 ]; then
 	BOLT_OPT_FLAGS+=(--hugify)
+fi
+# Extra llvm-bolt flags for the optimization pass (space-separated).
+if [ -n "${MERCURY_BOLT_OPT_ARGS:-}" ]; then
+	read -r -a _extra_opt <<< "${MERCURY_BOLT_OPT_ARGS}"
+	BOLT_OPT_FLAGS+=("${_extra_opt[@]}")
 fi
 
 # Locate BOLT instrumentation runtime library
@@ -110,7 +128,8 @@ BOLT_RT_LIB=""
 for cand in \
 	/usr/lib/libbolt_rt_instr.a \
 	/usr/lib64/libbolt_rt_instr.a \
-	/usr/local/lib/libbolt_rt_instr.a; do
+	/usr/local/lib/libbolt_rt_instr.a \
+	"${HOME}/.mozbuild/clang/lib/libbolt_rt_instr.a"; do
 	if [ -f "${cand}" ]; then
 		BOLT_RT_LIB="${cand}"
 		break
@@ -242,11 +261,29 @@ cleanup() {
 }
 
 on_error() {
+	local rc=$?
+	trap - ERR INT TERM
 	warn "Failure detected during BOLT pipeline; initiating safe rollback..."
 	rollback_all
 	cleanup
+	# Honor --allow-fallback for failures caught by the ERR trap too (for example
+	# an llvm-bolt crash), so callers such as build-release.sh keep going with
+	# the pre-BOLT binary instead of aborting before packaging.
+	if [ "${ALLOW_FALLBACK}" -eq 1 ]; then
+		warn "Rolled back cleanly; continuing with the pre-BOLT binary because --allow-fallback is set."
+		exit 0
+	fi
+	exit "${rc}"
 }
-trap on_error ERR INT TERM
+on_signal() {
+	trap - ERR INT TERM
+	warn "Interrupted; rolling back..."
+	rollback_all
+	cleanup
+	exit 130
+}
+trap on_error ERR
+trap on_signal INT TERM
 
 run_training_workload() {
 	local prof_dir="$1"
@@ -348,6 +385,15 @@ for t in "${TARGETS[@]}"; do
 		)
 		if [ -n "${BOLT_RT_LIB}" ]; then
 			instr_args+=("--runtime-instrumentation-lib=${BOLT_RT_LIB}")
+		fi
+		if [ -n "${BOLT_SKIP_FUNCS}" ]; then
+			instr_args+=(--skip-funcs="${BOLT_SKIP_FUNCS}")
+		fi
+		# Extra llvm-bolt flags for the instrumentation pass (space-separated),
+		# e.g. MERCURY_BOLT_INSTRUMENT_ARGS="--eliminate-unreachable=0".
+		if [ -n "${MERCURY_BOLT_INSTRUMENT_ARGS:-}" ]; then
+			read -r -a _extra_instr <<< "${MERCURY_BOLT_INSTRUMENT_ARGS}"
+			instr_args+=("${_extra_instr[@]}")
 		fi
 		log "Instrumenting ${t} with llvm-bolt..."
 		"${LLVM_BOLT_BIN}" "${pre_bolt}" "${instr_args[@]}" -o "${bin_path}.instr"
