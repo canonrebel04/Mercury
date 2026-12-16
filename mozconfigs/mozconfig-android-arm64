@@ -48,7 +48,13 @@ ac_add_options --disable-parental-controls
 ac_add_options --disable-crashreporter
 ac_add_options --disable-updater
 ac_add_options --disable-backgroundtasks
-ac_add_options --without-google-safebrowsing-api-keyfile
+# Safe Browsing lists only download with your own Google Safe Browsing API key:
+# export MERCURY_SAFEBROWSING_KEYFILE=/absolute/path/to/keyfile before building.
+if [ -n "${MERCURY_SAFEBROWSING_KEYFILE:-}" ] && [ -f "${MERCURY_SAFEBROWSING_KEYFILE}" ]; then
+    ac_add_options --with-google-safebrowsing-api-keyfile="${MERCURY_SAFEBROWSING_KEYFILE}"
+else
+    ac_add_options --without-google-safebrowsing-api-keyfile
+fi
 ac_add_options --without-mozilla-api-keyfile
 export MOZ_SOURCE_CHANGESET="${MOZ_SOURCE_CHANGESET:-$(git rev-parse HEAD 2>/dev/null || echo mercury)}"
 mk_add_options MOZ_CRASHREPORTER=0

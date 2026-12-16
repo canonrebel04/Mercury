@@ -1,5 +1,5 @@
 diff --git a/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineSelectorRepository.kt b/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineSelectorRepository.kt
-index 04bfba35101b..bd5bbd465d50 100644
+index 04bfba3510..bd5bbd465d 100644
 --- a/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineSelectorRepository.kt
 +++ b/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineSelectorRepository.kt
 @@ -6,6 +6,9 @@ package mozilla.components.feature.search.storage
@@ -123,10 +123,10 @@ index 04bfba35101b..bd5bbd465d50 100644
      private fun loadV2(region: RegionState, locale: Locale, distribution: String?): Bundle {
          val config = buildEnvironment(region, locale, distribution)
 diff --git a/mobile/android/app/geckoview-prefs.js b/mobile/android/app/geckoview-prefs.js
-index 3cf841dd1bdb..c42668f7a99b 100644
+index 3cf841dd1b..87f3b9d1ce 100644
 --- a/mobile/android/app/geckoview-prefs.js
 +++ b/mobile/android/app/geckoview-prefs.js
-@@ -383,7 +383,208 @@ pref("xpinstall.signatures.required", true);
+@@ -383,7 +383,209 @@ pref("xpinstall.signatures.required", true);
  pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
  pref("xpinstall.whitelist.fileRequest", false);
  
@@ -312,8 +312,9 @@ index 3cf841dd1bdb..c42668f7a99b 100644
 +pref("browser.crashReports.unsubmittedCheck.enabled", false, locked);
 +pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false, locked);
 +pref("breakpad.reportURL", "", locked);
-+pref("browser.safebrowsing.malware.enabled", false);
-+pref("browser.safebrowsing.phishing.enabled", false);
++// Mercury: Safe Browsing V5 local lists (needs a build-time API key; see mozconfigs).
++pref("browser.safebrowsing.malware.enabled", true);
++pref("browser.safebrowsing.phishing.enabled", true);
 +pref("geo.provider.network.url", "");
 +
 +// Mercury: disable Firefox Accounts/Sync, Terms-of-Use prompts, and onboarding by default
@@ -340,7 +341,7 @@ index 3cf841dd1bdb..c42668f7a99b 100644
 +pref("network.predictor.enabled", true);
 +pref("network.predictor.enable-prefetch", true);
 diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
-index 4e2a7445dcde..404c06817a54 100644
+index 4e2a7445dc..404c06817a 100644
 --- a/mobile/android/fenix/app/build.gradle
 +++ b/mobile/android/fenix/app/build.gradle
 @@ -48,7 +48,7 @@ android {
@@ -383,7 +384,7 @@ index 4e2a7445dcde..404c06817a54 100644
              ])
          }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
-index dd13cf15155a..6c55566f9709 100644
+index dd13cf1515..6c55566f97 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
 @@ -11,13 +11,13 @@ object FeatureFlags {
@@ -411,7 +412,7 @@ index dd13cf15155a..6c55566f9709 100644
 +    val onboardingFeatureEnabled = false
  }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
-index c7a9683ae0cd..58d1baddae17 100644
+index c7a9683ae0..58d1baddae 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
 @@ -63,6 +63,7 @@ import androidx.compose.ui.focus.focusRequester
@@ -443,7 +444,7 @@ index c7a9683ae0cd..58d1baddae17 100644
  
          OutlinedButton(
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt
-index 619c67717e39..3787e4f97f9d 100644
+index 619c67717e..3787e4f97f 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/DefaultBrowserMenuItemProvider.kt
 @@ -36,7 +36,8 @@ class DefaultBrowserMenuItemProvider(
@@ -463,7 +464,7 @@ index 619c67717e39..3787e4f97f9d 100644
 +
 +private const val MERCURY_SHOW_DEFAULT_BROWSER_BANNER = false
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
-index e72e6b933cf3..4f8a7145e432 100644
+index e72e6b933c..4f8a7145e4 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
 @@ -130,38 +130,21 @@ class Analytics(
@@ -514,7 +515,7 @@ index e72e6b933cf3..4f8a7145e432 100644
      }
  
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-index 6d425f1a1102..6cf1606c3ec9 100644
+index 6d425f1a11..5e84766107 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 @@ -140,6 +140,7 @@ import org.mozilla.fenix.perf.StrictModeManager
@@ -546,7 +547,7 @@ index 6d425f1a1102..6cf1606c3ec9 100644
                  fetchPriorityEnabled = true,
                  parallelMarkingEnabled = FxNimbus.features.javascript.value().parallelMarkingEnabled,
                  certificateTransparencyMode = FxNimbus.features.pki.value().certificateTransparencyMode,
-@@ -225,42 +230,19 @@ class Core(
+@@ -225,42 +230,20 @@ class Core(
                  useContentBlockingDatabase = true,
              )
  
@@ -584,7 +585,8 @@ index 6d425f1a1102..6cf1606c3ec9 100644
 -                defaultSettings.safeBrowsingRealTimeSimulationCacheTTLSec = simulationCacheTtlSec
 -                defaultSettings.safeBrowsingRealTimeSimulationNegativeCacheEnabled = simulationNegativeCacheEnabled
 -                defaultSettings.safeBrowsingRealTimeSimulationNegativeCacheTTLSec = simulationNegativeCacheTtlSec
-+        // Mercury: apply Crowd-Blend FPP / Hardened Mode settings and never let Nimbus re-enable Safe Browsing V5 / Real-Time.
++        // Mercury: apply Crowd-Blend FPP / Hardened Mode settings. Safe Browsing uses the V5 local lists
++        // (lists only download when the build has an API key); real-time lookups stay off regardless of Nimbus.
 +        val mercurySettings = context.components.settings
 +        val fppEnabled = mercurySettings.mercuryCrowdBlendFpp || mercurySettings.mercuryHardenedMode
 +        defaultSettings.fingerprintingProtection = fppEnabled
@@ -596,13 +598,13 @@ index 6d425f1a1102..6cf1606c3ec9 100644
 +                else -> ""
              }
 -        }
-+        defaultSettings.safeBrowsingV5Enabled = false
++        defaultSettings.safeBrowsingV5Enabled = true
 +        defaultSettings.safeBrowsingRealTimeEnabled = false
  
          GeckoEngine(
                  context = context,
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/PlayStoreReviewPromptController.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/PlayStoreReviewPromptController.kt
-index 7ec39a4f9b57..51c716668ded 100644
+index 7ec39a4f9b..51c716668d 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/PlayStoreReviewPromptController.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/PlayStoreReviewPromptController.kt
 @@ -36,68 +36,15 @@ class PlayStoreReviewPromptController(
@@ -678,7 +680,7 @@ index 7ec39a4f9b57..51c716668ded 100644
  
      companion object {
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt
-index 8e4d7330c51e..1594a46cde7f 100644
+index 8e4d7330c5..1594a46cde 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/accounts/MozillaAccountMenuItemProvider.kt
 @@ -40,6 +40,7 @@ import mozilla.components.service.fxa.store.SyncState
@@ -722,7 +724,7 @@ index 8e4d7330c51e..1594a46cde7f 100644
                  syncStore.stateFlow
                      .distinctUntilChangedBy { it.account to it.accountState }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt
-index 941ac1837e1c..49e67cd93695 100644
+index 941ac1837e..49e67cd936 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/metrics/MetricController.kt
 @@ -102,17 +102,8 @@ interface MetricController {
@@ -746,7 +748,7 @@ index 941ac1837e1c..49e67cd93695 100644
      }
  }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/SettingsCrashReportCache.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/SettingsCrashReportCache.kt
-index 256b98f335f1..e4bc5af19aae 100644
+index 256b98f335..e4bc5af19a 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/SettingsCrashReportCache.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/SettingsCrashReportCache.kt
 @@ -43,17 +43,12 @@ class SettingsCrashReportCache(private val settings: Settings) : CrashReportCach
@@ -771,7 +773,7 @@ index 256b98f335f1..e4bc5af19aae 100644
 -fun Settings.crashReportOption(): CrashReportOption = CrashReportOption.fromLabel(crashReportChoice)
 +fun Settings.crashReportOption(): CrashReportOption = CrashReportOption.Never
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
-index 621f267833de..500824a97896 100644
+index 621f267833..500824a978 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/gecko/GeckoProvider.kt
 @@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
@@ -837,7 +839,7 @@ index 621f267833de..500824a97896 100644
          return builder.build()
      }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt
-index 9534621b20aa..575a8c507d6e 100644
+index 9534621b20..575a8c507d 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ipprotection/VpnMenuItemProvider.kt
 @@ -115,7 +115,8 @@ class VpnMenuItemProvider(
@@ -857,7 +859,7 @@ index 9534621b20aa..575a8c507d6e 100644
 +
 +private const val MERCURY_SHOW_IP_PROTECTION_MENU_ITEM = false
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/onboarding/FenixOnboarding.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/onboarding/FenixOnboarding.kt
-index 4f14995903fe..0b3dca31ef3b 100644
+index 4f14995903..0b3dca31ef 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/onboarding/FenixOnboarding.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/onboarding/FenixOnboarding.kt
 @@ -43,9 +43,8 @@ class FenixOnboarding(context: Context) : PreferencesHolder {
@@ -873,7 +875,7 @@ index 4f14995903fe..0b3dca31ef3b 100644
  
      /** Invokes [onCompleted] when the user completes onboarding, for as long as [lifecycleOwner] is alive. */
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
-index 8e08d2fa860f..d2c228f27b1b 100644
+index 8e08d2fa86..d2c228f27b 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
 @@ -377,6 +377,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
@@ -929,7 +931,7 @@ index 8e08d2fa860f..d2c228f27b1b 100644
      }
  
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SyncPreferenceView.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SyncPreferenceView.kt
-index 659929e2f361..94ecff0bcd25 100644
+index 659929e2f3..94ecff0bcd 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SyncPreferenceView.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SyncPreferenceView.kt
 @@ -14,6 +14,7 @@ import mozilla.components.concept.sync.OAuthAccount
@@ -962,7 +964,7 @@ index 659929e2f361..94ecff0bcd25 100644
  
      /** Shows a switch toggle for the sync preference when the user is logged in. */
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/about/AboutFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/about/AboutFragment.kt
-index 1a9f9ca087a5..466d45dfbe90 100644
+index 1a9f9ca087..466d45dfbe 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/about/AboutFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/about/AboutFragment.kt
 @@ -198,36 +198,24 @@ class AboutFragment(private val toastHandler: ToastHandler = DefaultToastHandler
@@ -1007,7 +1009,7 @@ index 1a9f9ca087a5..466d45dfbe90 100644
                  AboutItem.ExternalLink(LICENSING_INFO, ABOUT_LICENSE_URL),
                  getString(R.string.about_licensing_information),
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt
-index 8aac7824ee1b..78931125830b 100644
+index 8aac7824ee..7893112583 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/AccountUiView.kt
 @@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
@@ -1043,7 +1045,7 @@ index 8aac7824ee1b..78931125830b 100644
              preferenceFirefoxAccount.isVisible = false
              preferenceFirefoxAccountAuthError.isVisible = false
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesMiddleware.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesMiddleware.kt
-index 38ec545d1d7a..3693e23960ed 100644
+index 38ec545d1d..3693e23960 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesMiddleware.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesMiddleware.kt
 @@ -45,35 +45,24 @@ internal class DataChoicesMiddleware(
@@ -1096,7 +1098,7 @@ index 38ec545d1d7a..3693e23960ed 100644
              LearnMore.MeasurementDataLearnMoreClicked -> {
                  learnMoreClicked(SupportUtils.SumoTopic.MARKETING_DATA)
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesScreen.kt
-index a7e5877bdc50..7246f9d1ae55 100644
+index a7e5877bdc..7246f9d1ae 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesScreen.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesScreen.kt
 @@ -233,7 +233,7 @@ private fun CrashReportsSection(
@@ -1150,7 +1152,7 @@ index a7e5877bdc50..7246f9d1ae55 100644
  
          Spacer(modifier = Modifier.height(16.dp))
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt
-index 5d8cfdeda120..1930999cce83 100644
+index 5d8cfdeda1..1930999cce 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/DohSettingsProvider.kt
 @@ -39,14 +39,31 @@ internal class DefaultDohSettingsProvider(
@@ -1234,7 +1236,7 @@ index 5d8cfdeda120..1930999cce83 100644
  
          @VisibleForTesting val nextDnsUri = "https://firefox.dns.nextdns.io/"
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/DefaultFenixSettingsIndexer.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/DefaultFenixSettingsIndexer.kt
-index 3072be9e99e7..c26c57cb0bd9 100644
+index 3072be9e99..c26c57cb0b 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/DefaultFenixSettingsIndexer.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/DefaultFenixSettingsIndexer.kt
 @@ -128,6 +128,8 @@ class DefaultFenixSettingsIndexer(
@@ -1264,7 +1266,7 @@ index 3072be9e99e7..c26c57cb0bd9 100644
                  if (includeAutofillPreferences) {
                      add(PreferenceFileInformation.AutofillPreferences)
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/PreferenceFileInformation.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/PreferenceFileInformation.kt
-index 08049f328a85..ac2c84942956 100644
+index 08049f328a..ac2c849429 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/PreferenceFileInformation.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/settingssearch/PreferenceFileInformation.kt
 @@ -24,6 +24,15 @@ sealed class PreferenceFileInformation(
@@ -1284,7 +1286,7 @@ index 08049f328a85..ac2c84942956 100644
      object GeneralPreferences :
          PreferenceFileInformation(
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/tabpage/SyncedTabsPage.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/tabpage/SyncedTabsPage.kt
-index c6d3862ec298..39bb72d7c99b 100644
+index c6d3862ec2..39bb72d7c9 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/tabpage/SyncedTabsPage.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/tabpage/SyncedTabsPage.kt
 @@ -17,6 +17,7 @@ import androidx.compose.material3.Text
@@ -1359,7 +1361,7 @@ index c6d3862ec298..39bb72d7c99b 100644
      }
  }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/TermsOfUseManager.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/TermsOfUseManager.kt
-index 6021a0eb0b4c..19ab9e8e475e 100644
+index 6021a0eb0b..19ab9e8e47 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/TermsOfUseManager.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/TermsOfUseManager.kt
 @@ -37,10 +37,7 @@ class TermsOfUseManager(
@@ -1375,7 +1377,7 @@ index 6021a0eb0b4c..19ab9e8e475e 100644
      /**
       * This is the first time checking to see if we should show the prompt since starting the app OR the [ignore] flag
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt
-index a54a16281d32..556f07296a06 100644
+index a54a16281d..556f07296a 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/PrivacyNoticeBannerRepository.kt
 @@ -33,16 +33,7 @@ class DefaultPrivacyNoticeBannerRepository(
@@ -1398,7 +1400,7 @@ index a54a16281d32..556f07296a06 100644
      }
  }
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/TermsOfUsePromptRepository.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/TermsOfUsePromptRepository.kt
-index 420b3698dfad..4f868d75f9a0 100644
+index 420b3698df..4f868d75f9 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/TermsOfUsePromptRepository.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/termsofuse/store/TermsOfUsePromptRepository.kt
 @@ -64,10 +64,7 @@ class DefaultTermsOfUsePromptRepository(
@@ -1414,7 +1416,7 @@ index 420b3698dfad..4f868d75f9a0 100644
      override fun userPostponedAndWithinCooldownPeriod(currentTimeMillis: Long): Boolean {
          val durationSinceLastPrompt = currentTimeMillis - settings.lastTermsOfUsePromptTimeInMillis
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
-index 945e1ad34f10..3c23b0748229 100644
+index 9190824a66..8a79c26230 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 @@ -170,14 +170,61 @@ class Settings(
@@ -1766,7 +1768,7 @@ index 945e1ad34f10..3c23b0748229 100644
  
      /** Stores a set of domains that are excluded from using DNS over HTTPS. */
 diff --git a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
-index cb3f6a41b631..03c8ae95b8aa 100644
+index cb3f6a41b6..03c8ae95b8 100644
 --- a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
 +++ b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
 @@ -617,6 +617,13 @@
@@ -1795,7 +1797,7 @@ index cb3f6a41b631..03c8ae95b8aa 100644
          android:id="@+id/dataChoicesFragment"
          android:name="org.mozilla.fenix.settings.datachoices.DataChoicesFragment"
 diff --git a/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json b/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json
-index cacb3306c12c..268c73f0e37f 100644
+index cacb3306c1..268c73f0e3 100644
 --- a/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json
 +++ b/mobile/android/fenix/app/src/main/res/raw/default_shortcuts.json
 @@ -1,897 +1,3 @@
@@ -2698,7 +2700,7 @@ index cacb3306c12c..268c73f0e37f 100644
 +  "data": []
  }
 diff --git a/mobile/android/fenix/app/src/main/res/values/preference_keys.xml b/mobile/android/fenix/app/src/main/res/values/preference_keys.xml
-index b6d0cd332688..570cad48d972 100644
+index 9cedef18f9..2c9a69e993 100644
 --- a/mobile/android/fenix/app/src/main/res/values/preference_keys.xml
 +++ b/mobile/android/fenix/app/src/main/res/values/preference_keys.xml
 @@ -60,6 +60,7 @@
@@ -2710,7 +2712,7 @@ index b6d0cd332688..570cad48d972 100644
      <string name="pref_key_sync_debug" translatable="false">pref_key_sync_debug</string>
      <string name="pref_key_override_fxa_server" translatable="false">pref_key_override_fxa_server</string>
 diff --git a/mobile/android/fenix/app/src/main/res/values/static_strings.xml b/mobile/android/fenix/app/src/main/res/values/static_strings.xml
-index cffaf2f5fb2d..f6f4e6b3a450 100644
+index cffaf2f5fb..f6f4e6b3a4 100644
 --- a/mobile/android/fenix/app/src/main/res/values/static_strings.xml
 +++ b/mobile/android/fenix/app/src/main/res/values/static_strings.xml
 @@ -4,8 +4,8 @@
@@ -2734,7 +2736,7 @@ index cffaf2f5fb2d..f6f4e6b3a450 100644
      <!--  Proper name for the Wrexham wallpaper section title. As it is a brand name we do not want it translated.-->
      <string name="wallpaper_wrexham_title" translatable="false">Wrexham A.F.C.</string>
 diff --git a/mobile/android/fenix/app/src/main/res/xml/preferences.xml b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
-index b18591d19c3a..b6ee5c51472b 100644
+index b18591d19c..b6ee5c5147 100644
 --- a/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 +++ b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 @@ -6,11 +6,18 @@
@@ -2789,17 +2791,6 @@ index b18591d19c3a..b6ee5c51472b 100644
              android:title="@string/preferences_rate" />
  
          <androidx.preference.Preference
-diff --git a/mobile/android/fenix/app/src/release/res/values/static_strings.xml b/mobile/android/fenix/app/src/release/res/values/static_strings.xml
-index c13e4d45252d..09f261e31a5f 100644
---- a/mobile/android/fenix/app/src/release/res/values/static_strings.xml
-+++ b/mobile/android/fenix/app/src/release/res/values/static_strings.xml
-@@ -4,5 +4,5 @@
-    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
- <resources>
-     <!-- Name of the application -->
--    <string name="app_name" translatable="false">Firefox</string>
-+    <string name="app_name" translatable="false">Mercury</string>
- </resources>
 diff --git a/mobile/android/fenix/app/src/release/AndroidManifest.xml b/mobile/android/fenix/app/src/release/AndroidManifest.xml
 index 2c5ce502d0..5e48aa9179 100644
 --- a/mobile/android/fenix/app/src/release/AndroidManifest.xml
@@ -2822,3 +2813,14 @@ index 2c5ce502d0..5e48aa9179 100644
 -    android:sharedUserMaxSdkVersion="32"
      tools:targetApi="33">
  </manifest>
+diff --git a/mobile/android/fenix/app/src/release/res/values/static_strings.xml b/mobile/android/fenix/app/src/release/res/values/static_strings.xml
+index c13e4d4525..09f261e31a 100644
+--- a/mobile/android/fenix/app/src/release/res/values/static_strings.xml
++++ b/mobile/android/fenix/app/src/release/res/values/static_strings.xml
+@@ -4,5 +4,5 @@
+    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+ <resources>
+     <!-- Name of the application -->
+-    <string name="app_name" translatable="false">Firefox</string>
++    <string name="app_name" translatable="false">Mercury</string>
+ </resources>

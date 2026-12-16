@@ -67,7 +67,13 @@ export MOZ_TELEMETRY_REPORTING=
 export MOZ_PACKAGE_JSSHELL=1
 
 # API Keys
-# None: Mercury ships without Google (or other) API keys.
+# Mercury ships without Google (or other) API keys. Safe Browsing (malware and
+# phishing protection, V5 local lists) only downloads its lists when you build
+# with your own Google Safe Browsing API key: put the key in a file and
+# export MERCURY_SAFEBROWSING_KEYFILE=/absolute/path/to/that/file.
+if [ -n "${MERCURY_SAFEBROWSING_KEYFILE:-}" ] && [ -f "${MERCURY_SAFEBROWSING_KEYFILE}" ]; then
+    ac_add_options --with-google-safebrowsing-api-keyfile="${MERCURY_SAFEBROWSING_KEYFILE}"
+fi
 
 # Branding
 ac_add_options --with-app-name=mercury
