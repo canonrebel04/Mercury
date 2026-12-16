@@ -49,14 +49,13 @@ All defaults are verified directly against Firefox 160.0.1 `modules/libpref/init
 - `mercury.security.jitAllowlist = ""` — empty by default; comma-separated list of exact trusted origins (`scheme://host[:port]`).
 
 ### 3.2 Windows Process Sandbox & Exploit Mitigations (`0003` `#ifdef XP_WIN`)
-- Win32k lockdown: `security.sandbox.content.win32k-disable = true`, `security.sandbox.gmp.win32k-disable = true`, `security.sandbox.socket.win32k-disable = true`.
+- Win32k lockdown: `security.sandbox.content.win32k-disable = true`, `security.sandbox.gmp.win32k-disable = true`. (`security.sandbox.socket.*` prefs were removed in Dec 2026: nothing in Firefox 162 reads them.)
 - Hardware CET User Shadow Stack: `security.sandbox.content.shadow-stack.enabled = true` (upgraded from upstream `false`), plus `gpu`, `rdd`, `socket`, and `gmp` shadow-stack enabled (`true`).
 - Arbitrary Code Guard (ACG): `security.sandbox.rdd.acg.enabled = true`, `security.sandbox.gmp.acg.enabled = true`, `security.sandbox.utility-wmf.acg.enabled = true`.
 - Code Integrity Guard & handle hardening: `security.sandbox.cig.prespawn.enabled = true` (upgraded from Nightly-only).
 
 ### 3.3 Linux Process Sandbox (`0003` `#ifdef XP_LINUX`)
 - `security.sandbox.content.level = 6` (full seccomp-bpf + file broker + network/display isolation + default-deny `ioctl`).
-- `security.sandbox.socket.process.level = 2` (socket sandbox + default-deny `ioctl`).
 - `security.sandbox.gpu.level = 1` (enables GPU sandbox level when supported).
 - `security.sandbox.warn_unprivileged_namespaces = true` (surfaces warning if host kernel disables unprivileged user namespaces).
 

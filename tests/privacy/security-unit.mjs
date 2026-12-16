@@ -201,21 +201,28 @@ await test("Sub-Project 3 security/sandbox/Fission/TLS prefs in 0003 and 0036 ex
     "browser.download.always_ask_before_handling_new_types",
     "security.sandbox.content.win32k-disable",
     "security.sandbox.gmp.win32k-disable",
-    "security.sandbox.socket.win32k-disable",
     "security.sandbox.content.shadow-stack.enabled",
     "security.sandbox.gpu.shadow-stack.enabled",
     "security.sandbox.rdd.shadow-stack.enabled",
-    "security.sandbox.socket.shadow-stack.enabled",
     "security.sandbox.gmp.shadow-stack.enabled",
     "security.sandbox.rdd.acg.enabled",
     "security.sandbox.gmp.acg.enabled",
     "security.sandbox.utility-wmf.acg.enabled",
     "security.sandbox.cig.prespawn.enabled",
     "security.sandbox.content.level",
-    "security.sandbox.socket.process.level",
     "security.sandbox.gpu.level",
     "security.sandbox.warn_unprivileged_namespaces",
   ];
+
+  // Prefs Firefox 162 never reads (removed as dead) must not come back.
+  for (const dead of [
+    "security.sandbox.socket.win32k-disable",
+    "security.sandbox.socket.shadow-stack.enabled",
+    "security.sandbox.socket.process.level",
+    "security.sandbox.content.close-ksecdd-handle",
+  ]) {
+    assert.ok(!p0003.includes(`"${dead}"`), `0003 must not set dead pref ${dead}`);
+  }
 
   // Ensure nonexistent pref name is never used
   assert.ok(
